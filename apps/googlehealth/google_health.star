@@ -332,7 +332,8 @@ def fetch_route(token, name):
     key = "route:" + name
     cached = cache.get(key)
     if cached != None:
-        return json.decode(cached) or None
+        # JSON turns the (x, y) tuples into lists; Plot only accepts tuples.
+        return [(p[0], p[1]) for p in json.decode(cached)] or None
 
     resp = http.get(
         API_ROOT + name + ":exportExerciseTcx",
