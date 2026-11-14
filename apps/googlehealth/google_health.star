@@ -1,36 +1,72 @@
 """
 Applet: Google Health
 Summary: Fitbit and Pixel Watch stats
-Description: Shows your steps, sleep, heart and weight from the Google Health API, for Fitbit and Pixel Watch.
+Description: Shows your steps, sleep, heart, weight and last workout from the Google Health API, for Fitbit and Pixel Watch.
 Author: ivanovart
 """
 
+load("cache.star", "cache")
+load("encoding/json.star", "json")
 load("http.star", "http")
 load("humanize.star", "humanize")
+load("images/bike.png", BIKE_ICON = "file")
 load("images/bolt.png", BOLT_ICON = "file")
+load("images/dumbbell.png", DUMBBELL_ICON = "file")
 load("images/flame.png", FLAME_ICON = "file")
 load("images/heart.png", HEART_ICON = "file")
 load("images/moon.png", MOON_ICON = "file")
 load("images/pin.png", PIN_ICON = "file")
+load("images/run.png", RUN_ICON = "file")
 load("images/scale.png", SCALE_ICON = "file")
+load("images/star.png", STAR_ICON = "file")
 load("images/steps.png", STEPS_ICON = "file")
+load("images/swim.png", SWIM_ICON = "file")
+load("images/walk.png", WALK_ICON = "file")
+load("math.star", "math")
 load("render.star", "canvas", "render")
 load("schema.star", "schema")
 load("time.star", "time")
+load("xpath.star", "xpath")
 
-API_BASE = "https://health.googleapis.com/v4/users/me/dataTypes/"
+API_ROOT = "https://health.googleapis.com/v4/"
+API_BASE = API_ROOT + "users/me/dataTypes/"
 AUTH_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token"
 SCOPES = [
     "https://www.googleapis.com/auth/googlehealth.activity_and_fitness.readonly",
     "https://www.googleapis.com/auth/googlehealth.sleep.readonly",
     "https://www.googleapis.com/auth/googlehealth.health_metrics_and_measurements.readonly",
+    "https://www.googleapis.com/auth/googlehealth.location.readonly",
 ]
 
 TODAY_TTL = 300
 DAILY_TTL = 1800
+WORKOUT_TTL = 900
+ROUTE_CACHE_TTL = 30 * 24 * 3600
+WORKOUT_LOOKBACK_DAYS = 89
+MAX_ROUTE_POINTS = 400
 
-VIEWS = ["today", "sleep", "heart", "weight"]
+VIEWS = ["today", "sleep", "heart", "weight", "workout"]
+
+# Workout categories: exercise types, icon, color and label.
+WORKOUT_CATEGORIES = {
+    "run": (["RUNNING", "TRAIL_RUN", "TREADMILL", "INCLINE_RUN", "TRACK_AND_FIELD", "ORIENTEERING"], RUN_ICON, "#FF8A3D", "Run"),
+    "walk": (["WALKING", "HIKING", "POWER_WALKING", "NORDIC_WALKING", "TREADMILL_WALK", "INCLINE_WALK", "RUCKING", "STROLLER_WALK", "BACKPACKING", "WALK_WITH_WEIGHTS", "SNOWSHOEING"], WALK_ICON, "#00B0B9", "Walk"),
+    "ride": (["BIKING", "OUTDOOR_BIKE", "MOUNTAIN_BIKE", "ELECTRIC_BIKE", "STATIONARY_BIKE", "SPINNING", "ASSAULT_BIKE", "HAND_CYCLING"], BIKE_ICON, "#4FC3F7", "Ride"),
+    "swim": (["SWIMMING", "SWIMMING_POOL", "SWIMMING_OPEN_WATER", "WATER_JOGGING"], SWIM_ICON, "#3C8DFF", "Swim"),
+    "strength": (["STRENGTH_TRAINING", "WEIGHTLIFTING", "WEIGHTS", "FREE_WEIGHTS", "WEIGHT_MACHINES", "POWERLIFTING", "FUNCTIONAL_STRENGTH_TRAINING", "BODY_WEIGHT", "CALISTHENICS", "CROSSFIT", "CORE_TRAINING", "CIRCUIT_TRAINING", "HIIT", "TRX", "RESISTANCE_BANDS", "BOOTCAMP", "TABATA_WORKOUT", "INTERVAL_WORKOUT"], DUMBBELL_ICON, "#B388FF", "Gym"),
+}
+OTHER_WORKOUT = (STAR_ICON, "#FFC20E")
+WORKOUT_FILTERS = {
+    "all": None,
+    "gps": None,
+    "run": ["run"],
+    "walk": ["walk"],
+    "ride": ["ride"],
+    "run_ride": ["run", "ride"],
+    "swim": ["swim"],
+    "strength": ["strength"],
+}
 
 # Fitbit-like palette.
 TEAL = "#00B0B9"
@@ -92,6 +128,8 @@ def main(config):
         return heart_view(data)
     if view == "weight":
         return weight_view(data, metric)
+    if view == "workout":
+        return workout_view(data, metric, tz, config.bool("animate_route", True))
     return today_view(data, metric, int_or(config.get("step_goal"), 10000))
 
 # --- Data ---
@@ -104,6 +142,8 @@ def fetch(view, token, now, config):
         return fetch_heart(token, now)
     if view == "weight":
         return fetch_weight(token, now, int_or(config.get("weight_days"), 90))
+    if view == "workout":
+        return fetch_workout(token, now, config.get("workout_filter", "all"))
     return fetch_today(token, now)
 
 def fetch_today(token, now):
@@ -220,6 +260,104 @@ def fetch_weight(token, now, days):
         if value.get("weightGrams") and sample:
             weights.append((time.parse_time(sample).unix, value["weightGrams"]))
     return {"weights": sorted(weights)}
+
+def fetch_workout(token, now, workout_filter):
+    since = civil_string(now - time.parse_duration("%dh" % (WORKOUT_LOOKBACK_DAYS * 24)))
+    page_token = ""
+    for _ in range(4):
+        params = {
+            "filter": 'exercise.interval.civil_start_time >= "%s"' % since,
+            "pageSize": "25",
+        }
+        if page_token:
+            params["pageToken"] = page_token
+        status, body = api_get(token, "exercise/dataPoints", params, WORKOUT_TTL)
+        err = error_for(status, "workout")
+        if err != None:
+            return err
+
+        # Newest first.
+        for point in body.get("dataPoints") or []:
+            exercise = point.get("exercise")
+            if exercise and workout_matches(exercise, workout_filter):
+                return workout_data(token, point.get("name"), exercise)
+        page_token = body.get("nextPageToken")
+        if not page_token:
+            break
+    return {}
+
+def workout_category(exercise_type):
+    for name, category in WORKOUT_CATEGORIES.items():
+        if exercise_type in category[0]:
+            return name
+    return "other"
+
+def workout_matches(exercise, workout_filter):
+    if workout_filter == "gps":
+        return (exercise.get("exerciseMetadata") or {}).get("hasGps") == True
+    categories = WORKOUT_FILTERS.get(workout_filter)
+    if categories == None:
+        return True
+    return workout_category(exercise.get("exerciseType", "")) in categories
+
+def workout_data(token, name, exercise):
+    metrics = exercise.get("metricsSummary") or {}
+    interval = exercise.get("interval") or {}
+    start = time.parse_time(interval["startTime"]).unix if interval.get("startTime") else None
+    end = time.parse_time(interval["endTime"]).unix if interval.get("endTime") else None
+    duration = seconds_of(exercise.get("activeDuration"))
+    if duration == None and start != None and end != None:
+        duration = end - start
+
+    route = None
+    if name and (exercise.get("exerciseMetadata") or {}).get("hasGps"):
+        route = fetch_route(token, name)
+
+    return {
+        "type": exercise.get("exerciseType", "OTHER"),
+        "display_name": exercise.get("displayName", ""),
+        "start": start,
+        "duration": duration,
+        "distance_mm": float(metrics.get("distanceMillimeters") or 0),
+        "kcal": int(float(metrics.get("caloriesKcal") or 0)),
+        "hr": int_or(metrics.get("averageHeartRateBeatsPerMinute"), 0),
+        "route": route,
+    }
+
+def fetch_route(token, name):
+    """Returns the workout's GPS route as (x, y) points, or None."""
+
+    # Exercise IDs are unique and a finished workout doesn't change, so keep the
+    # thinned-out route rather than downloading the TCX file again.
+    key = "route:" + name
+    cached = cache.get(key)
+    if cached != None:
+        return json.decode(cached) or None
+
+    resp = http.get(
+        API_ROOT + name + ":exportExerciseTcx",
+        params = {"alt": "media"},
+        headers = {"Authorization": "Bearer " + token},
+    )
+    if resp.status_code != 200:
+        # 403 means the location permission wasn't granted: show the workout without its route.
+        print("Google Health API returned %d for the workout route" % resp.status_code)
+        return None
+
+    doc = xpath.loads(resp.body())
+    lats = doc.query_all("//Trackpoint/Position/LatitudeDegrees")
+    lons = doc.query_all("//Trackpoint/Position/LongitudeDegrees")
+    count = min(len(lats), len(lons))
+    route = []
+    if count >= 2:
+        step = count // MAX_ROUTE_POINTS + 1
+        squash = math.cos(math.radians(float(lats[0])))
+        for i in range(0, count, step):
+            route.append((float(lons[i]) * squash, float(lats[i])))
+        route.append((float(lons[count - 1]) * squash, float(lats[count - 1])))
+
+    cache.set(key, json.encode(route), ttl_seconds = ROUTE_CACHE_TTL)
+    return route or None
 
 def api_get(token, path, params, ttl):
     resp = http.get(API_BASE + path, params = params, headers = auth_headers(token), ttl_seconds = ttl)
@@ -414,6 +552,124 @@ def weight_view(data, metric):
     )
     return chart_view(header, values, TEAL, TEAL_FILL)
 
+def workout_view(data, metric, tz, animate):
+    if not data.get("type"):
+        return message(GREY, STAR_ICON, "No matching workouts in the last 90 days")
+
+    category = workout_category(data["type"])
+    if category == "other":
+        icon, color = OTHER_WORKOUT
+    else:
+        icon, color = WORKOUT_CATEGORIES[category][1], WORKOUT_CATEGORIES[category][2]
+
+    box = HEIGHT
+    route = data.get("route")
+    if route and len(route) >= 2:
+        left = route_widget(route, box - 2 * S, color, animate)
+    else:
+        left = render.Image(src = icon.readall(), width = 3 * ICON, height = 3 * ICON)
+    left = render.Box(width = box, height = box, child = left)
+
+    when = ""
+    if data.get("start"):
+        when = when_label(time.from_timestamp(data["start"]).in_location(tz), time.now().in_location(tz))
+    rows = [render.Row(cross_align = "center", children = [
+        render.Image(src = icon.readall(), width = ICON, height = ICON),
+        render.Box(width = 2 * S, height = 1),
+        render.Text(when, font = SMALL_FONT, color = color),
+    ])]
+
+    distance = data.get("distance_mm", 0)
+    if distance > 0:
+        km = distance / 1000000.0
+        rows.append(render.Text(distance_label(km if metric else km / 1.609344, "km" if metric else "mi"), font = BIG_FONT, color = WHITE))
+        rows.append(render.Text(duration_label(data.get("duration")), font = SMALL_FONT, color = WHITE))
+        rows.append(render.Text(pace_label(category, data.get("duration"), km, metric), font = SMALL_FONT, color = GREY))
+    else:
+        rows.append(render.Text(duration_label(data.get("duration")), font = BIG_FONT, color = WHITE))
+        if data.get("hr"):
+            rows.append(stat_row(HEART_ICON, str(data["hr"])))
+        if data.get("kcal"):
+            rows.append(stat_row(FLAME_ICON, humanize.comma(data["kcal"])))
+
+    return render.Root(
+        delay = 50,
+        child = render.Row(
+            expanded = True,
+            children = [
+                left,
+                render.Box(width = S, height = 1),
+                render.Column(expanded = True, main_align = "space_evenly", children = rows),
+            ],
+        ),
+    )
+
+def route_widget(route, size, color, animate):
+    xs = [p[0] for p in route]
+    ys = [p[1] for p in route]
+    span = max(max(xs) - min(xs), max(ys) - min(ys)) * 1.08
+    if span <= 0:
+        span = 0.001
+    cx = (max(xs) + min(xs)) / 2
+    cy = (max(ys) + min(ys)) / 2
+    x_lim = (cx - span / 2, cx + span / 2)
+    y_lim = (cy - span / 2, cy + span / 2)
+
+    def plot(points):
+        return render.Plot(data = points, width = size, height = size, color = color, x_lim = x_lim, y_lim = y_lim)
+
+    final = plot(route)
+    if not animate or len(route) < 3:
+        return final
+
+    # Draw the route, then hold it.
+    frames = []
+    steps = min(40, len(route) - 1)
+    for i in range(1, steps + 1):
+        frames.append(plot(route[:max(2, len(route) * i // steps)]))
+    for _ in range(80):
+        frames.append(final)
+    return render.Animation(children = frames)
+
+def when_label(start, now):
+    days = (midnight(now).unix - midnight(start).unix + 3600) // 86400
+    if days <= 0:
+        return "%d:%s" % (start.hour, pad(start.minute, 2))
+    if days == 1:
+        return "Yday"
+    if days < 7:
+        return start.format("Mon")
+    return start.format("Jan2")
+
+def distance_label(value, unit):
+    if value < 10:
+        hundredths = int(value * 100 + 0.5)
+        return "%d.%s%s" % (hundredths // 100, pad(hundredths % 100, 2), unit)
+    return one_decimal(value) + unit
+
+def duration_label(seconds):
+    if seconds == None:
+        return "--"
+    seconds = int(seconds)
+    if seconds >= 3600:
+        return "%d:%s:%s" % (seconds // 3600, pad(seconds % 3600 // 60, 2), pad(seconds % 60, 2))
+    return "%d:%s" % (seconds // 60, pad(seconds % 60, 2))
+
+def pace_label(category, seconds, km, metric):
+    if not seconds or km <= 0:
+        return ""
+    if category == "ride":
+        speed = km / (seconds / 3600.0)
+        return one_decimal(speed if metric else speed / 1.609344) + ("kmh" if metric else "mph")
+    per = seconds / (km if metric else km / 1.609344)
+    per = int(per + 0.5)
+    return "%d:%s/%s" % (per // 60, pad(per % 60, 2), "km" if metric else "mi")
+
+def seconds_of(duration):
+    if not duration:
+        return None
+    return int(float(str(duration).rstrip("s")))
+
 def chart_view(header, values, color, fill_color):
     plot_h = HEIGHT - 10 * S
     if len(values) < 2:
@@ -517,6 +773,22 @@ def demo_data(view, now):
     if view == "weight":
         grams = [80400, 80300, 80500, 80100, 80000, 79900, 80100, 79700, 79600, 79800, 79400, 79300, 79500, 79100, 79000, 78800, 78900, 78600, 78500, 78400]
         return {"weights": [(i, g) for i, g in enumerate(grams)]}
+    if view == "workout":
+        # A loop around a park with a run-in from home.
+        route = [(0.0, 0.0), (0.2, 0.3), (0.3, 0.7), (0.3, 1.0)]
+        for i in range(61):
+            a = 2 * math.pi * i / 60 - math.pi / 2
+            route.append((0.3 + 1.1 * math.cos(a) + 1.1, 1.0 + 0.9 * math.sin(a) + 0.9 + 0.12 * math.sin(5 * a)))
+        route.extend([(0.3, 1.0), (0.2, 0.6), (0.05, 0.2), (0.0, 0.0)])
+        return {
+            "type": "RUNNING",
+            "start": (now - time.parse_duration("26h")).unix,
+            "duration": 1935,
+            "distance_mm": 5210000,
+            "kcal": 412,
+            "hr": 152,
+            "route": route,
+        }
     return {"steps": 7432, "distance_mm": 5480000, "azm": 24, "kcal": 1845}
 
 def get_schema():
@@ -547,6 +819,7 @@ def get_schema():
                     schema.Option(display = "Last night's sleep", value = "sleep"),
                     schema.Option(display = "Resting heart rate", value = "heart"),
                     schema.Option(display = "Weight trend", value = "weight"),
+                    schema.Option(display = "Last workout", value = "workout"),
                     schema.Option(display = "Rotate through all", value = "rotate"),
                 ],
             ),
@@ -567,6 +840,30 @@ def get_schema():
                     schema.Option(display = "Metric (km, kg)", value = "metric"),
                     schema.Option(display = "Imperial (mi, lb)", value = "imperial"),
                 ],
+            ),
+            schema.Dropdown(
+                id = "workout_filter",
+                name = "Workouts",
+                desc = "Which workouts count for the Last workout view.",
+                icon = "personRunning",
+                default = "all",
+                options = [
+                    schema.Option(display = "All workouts", value = "all"),
+                    schema.Option(display = "Workouts with GPS", value = "gps"),
+                    schema.Option(display = "Running", value = "run"),
+                    schema.Option(display = "Walking and hiking", value = "walk"),
+                    schema.Option(display = "Cycling", value = "ride"),
+                    schema.Option(display = "Running and cycling", value = "run_ride"),
+                    schema.Option(display = "Swimming", value = "swim"),
+                    schema.Option(display = "Strength and gym", value = "strength"),
+                ],
+            ),
+            schema.Toggle(
+                id = "animate_route",
+                name = "Animate route",
+                desc = "Draw the workout route before showing it.",
+                icon = "route",
+                default = True,
             ),
             schema.Dropdown(
                 id = "weight_days",

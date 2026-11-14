@@ -6,6 +6,7 @@ Shows your Fitbit or Pixel Watch data from the [Google Health API](https://devel
 - **Sleep**: last night's sleep time and stages.
 - **Heart**: resting heart rate and heart rate variability, with a 7-day trend.
 - **Weight**: your latest weigh-in and its trend.
+- **Last workout**: distance, time and pace, with the GPS route drawn out. You can limit it to some workout types, such as running or cycling.
 
 The app needs a Tronbyt server with OAuth clients (Settings > OAuth Clients), served over https.
 
@@ -36,12 +37,14 @@ The endpoints must be exactly these: the app is only offered clients whose endpo
 2. **App information**: any app name (for example `Tronbyt`) and your email as the support email.
 3. **Audience**: **External**.
 4. **Contact information**: your email. Accept the policy and click **Create**.
-5. Open **Data Access > Add or remove scopes** and add these three (paste them under "Manually add scopes" if they aren't listed):
+5. Open **Data Access > Add or remove scopes** and add these four (paste them under "Manually add scopes" if they aren't listed):
    ```
    https://www.googleapis.com/auth/googlehealth.activity_and_fitness.readonly
    https://www.googleapis.com/auth/googlehealth.sleep.readonly
    https://www.googleapis.com/auth/googlehealth.health_metrics_and_measurements.readonly
+   https://www.googleapis.com/auth/googlehealth.location.readonly
    ```
+   The location scope is only used to draw workout routes.
    Click **Update**, then **Save**. Google lists them as *restricted* scopes; that's expected.
 6. Open **Audience** and click **Publish app** to move it from *Testing* to *In production*. Don't submit it for verification.
 
@@ -67,4 +70,5 @@ If Google rejects the redirect URI, check that it starts with `https://` and use
 
 - Data appears after your watch syncs with the Fitbit app on your phone, so today's numbers can lag a little.
 - The Google Health API has no Daily Readiness or sleep score, so the app doesn't show them.
+- Without the location permission, the Last workout view still works, but shows the workout's icon instead of its route.
 - If the app says to sign in again, Google ended the sign-in: usually because the project is still in *Testing* (see step 3.6), or because you removed access in your Google account.
