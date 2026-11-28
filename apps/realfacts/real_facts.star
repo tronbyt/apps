@@ -11,7 +11,10 @@ load("schema.star", "schema")
 
 TITLE = "#1 Real Facts"
 
-GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent"
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent"
+
+# Lite, not flash-latest: flash is a slow thinking model that often hangs or
+# 503s on the free tier, which makes the render time out.
 
 # Cache answers so a free-tier key isn't spent on every render.
 CACHE_TTL = 600
