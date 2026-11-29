@@ -6,8 +6,10 @@ Author: Jeremy Blaker
 """
 
 load("http.star", "http")
+load("random.star", "random")
 load("render.star", "canvas", "render")
 load("schema.star", "schema")
+load("time.star", "time")
 
 TITLE = "#1 Real Facts"
 
@@ -19,9 +21,75 @@ GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-fla
 # Cache answers so a free-tier key isn't spent on every render.
 CACHE_TTL = 600
 
-PROMPT = (
+# Left to choose, the model keeps falling back to the same few subjects
+# (badgers, refrigeration), so we pick a specific topic and angle for it.
+TOPICS = [
+    "medieval castles",
+    "the Olympic Games",
+    "volcanoes",
+    "postage stamps",
+    "jazz musicians",
+    "lighthouses",
+    "the Roman Empire",
+    "chess",
+    "deep sea creatures",
+    "airports",
+    "Renaissance painters",
+    "the moon landing",
+    "cheese making",
+    "railway history",
+    "parliamentary procedure",
+    "socks",
+    "the Vikings",
+    "umbrellas",
+    "bees",
+    "the stock market",
+    "ballet",
+    "glaciers",
+    "pirates",
+    "public libraries",
+    "the human skeleton",
+    "golf",
+    "ancient Egypt",
+    "elevators",
+    "octopuses",
+    "the metric system",
+    "Shakespeare",
+    "traffic lights",
+    "penguins",
+    "the Eiffel Tower",
+    "dentistry",
+    "kites",
+    "the Wild West",
+    "bread",
+    "Antarctica",
+    "the piano",
+    "street names",
+    "cloud formations",
+    "the printing press",
+    "tea ceremonies",
+    "hot air balloons",
+    "crossword puzzles",
+    "the Great Wall of China",
+    "garden gnomes",
+]
+
+ANGLES = [
+    "an obscure law that is supposedly still in force",
+    "a surprising statistic",
+    "a historical accident with lasting consequences",
+    "a scientific study with an odd finding",
+    "the surprising origin of a name or word",
+    "a royal decree",
+    "an unusual world record",
+    "a forgotten invention",
+    "a strange tradition",
+    "a famous person's little-known habit",
+]
+
+PROMPT_TEMPLATE = (
     "Write one amusing, absurd, completely made-up fact that sounds real but is false. " +
-    "Mix up the topic each time: animals, history, food, science, geography, famous people or everyday objects. " +
+    "Topic: %s. Frame it as %s. " +
     "State it confidently like a trivia fact. Under 140 characters, one sentence, plain text, no quotes, no markdown, no preamble."
 )
 
@@ -40,7 +108,14 @@ def main(config):
     Returns:
         A render.Root, or [] to skip this cycle.
     """
-    fact = fetch_fact(config.get("api_key"))
+
+    # Seed by cache window so the prompt (and so the cached reply) holds
+    # steady for CACHE_TTL, then moves to a new topic.
+    random.seed(time.now().unix // CACHE_TTL)
+    topic = TOPICS[random.number(0, len(TOPICS) - 1)]
+    angle = ANGLES[random.number(0, len(ANGLES) - 1)]
+
+    fact = fetch_fact(config.get("api_key"), PROMPT_TEMPLATE % (topic, angle))
     if not fact:
         return []
 
@@ -66,11 +141,12 @@ def main(config):
         ),
     )
 
-def fetch_fact(api_key):
+def fetch_fact(api_key, prompt):
     """Ask Gemini for a fake fact.
 
     Args:
         api_key: The user's Gemini API key; may be None or empty.
+        prompt: The prompt text to send.
 
     Returns:
         The fact as a string, or None on any failure (no key, HTTP error,
@@ -83,7 +159,7 @@ def fetch_fact(api_key):
         GEMINI_URL,
         headers = {"x-goog-api-key": api_key, "Content-Type": "application/json"},
         json_body = {
-            "contents": [{"parts": [{"text": PROMPT}]}],
+            "contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {"temperature": 1.5, "maxOutputTokens": 200},
         },
         ttl_seconds = CACHE_TTL,
