@@ -40,6 +40,7 @@ The square version centers the element presentation within a taller panel, prese
 - Category-based colors — Element categories have their own assigned colors.
 - Bundled element data — Element information is included in the app rather than fetched from an external API.
 - Three display formats — Support for standard 64 × 32, wide 128 × 64, and square 64 × 64 panels.
+- Optional Zoom in from the Periodic Table to show where on the table this element sits. 
 
 ## Choose Your Discovery Style
 
