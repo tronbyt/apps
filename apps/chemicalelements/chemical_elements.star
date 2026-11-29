@@ -5,10 +5,16 @@ Description: Displays chemical element details.
 Author: Robert Ison
 """
 
+load("math.star", "math")
 load("random.star", "random")
 load("render.star", "canvas", "render")
 load("schema.star", "schema")
 load("time.star", "time")
+
+def round(value):
+    if value >= 0:
+        return int(value + 0.5)
+    return -int(-value + 0.5)
 
 def is_square():
     """True on a 64x64 panel.
@@ -1465,6 +1471,260 @@ ELEMENTS = [
     },
 ]
 
+def table_position(element):
+    """Return the element's zero-based column and row in the overview."""
+    number = element["AtomicNumber"]
+
+    # Detached rows start under column 3.
+    if number >= 57 and number <= 71:
+        return (number - 57 + 2, 8)
+
+    if number >= 89 and number <= 103:
+        return (number - 89 + 2, 9)
+
+    return (int(element["Group"]) - 1, element["Period"] - 1)
+
+def table_hold(frame, milliseconds, delay):
+    """Hold a stationary frame using the Root's frame delay."""
+    count = max(1, int(math.round(milliseconds / float(delay))))
+    return render.Animation(
+        children = [frame for unused in range(count)],
+    )
+
+def table_mix(start, end, progress):
+    """Interpolate and snap to the nearest display pixel."""
+    return int(math.round(start + (end - start) * progress))
+
+def table_rectangle(x, y, width, height, color, screen_width, screen_height):
+    """Draw a rectangle clipped to the screen.
+
+    Clipping here keeps all Padding values nonnegative, including
+    when the zoom moves most of the table offscreen.
+    """
+    left = max(0, x)
+    top = max(0, y)
+    right = min(screen_width, x + width)
+    bottom = min(screen_height, y + height)
+
+    if right <= left or bottom <= top:
+        return None
+
+    return render.Padding(
+        pad = (left, top, 0, 0),
+        child = render.Box(
+            width = right - left,
+            height = bottom - top,
+            color = color,
+        ),
+    )
+
+def table_add_rectangle(
+        children,
+        x,
+        y,
+        width,
+        height,
+        color,
+        screen_width,
+        screen_height):
+    rectangle = table_rectangle(
+        x,
+        y,
+        width,
+        height,
+        color,
+        screen_width,
+        screen_height,
+    )
+    if rectangle != None:
+        children.append(rectangle)
+
+def table_frame(
+        selected,
+        progress,
+        highlight,
+        dim_others,
+        tile_width,
+        tile_height,
+        tile_y):
+    """Render an overview or one zoom frame.
+
+    progress=0: full table.
+    progress=1: selected cell occupies the detail tile's bounds.
+    """
+    screen_width = canvas.width()
+    screen_height = canvas.height()
+
+    # Integer enlargement on a 128x64 display; native size on 64x32.
+    unit = max(1, min(screen_width // 64, screen_height // 32))
+
+    cell = 2 * unit
+    pitch = 3 * unit
+
+    map_width = 53 * unit
+    map_height = 29 * unit
+
+    origin_x = (screen_width - map_width) // 2
+    origin_y = (screen_height - map_height) // 2
+
+    selected_col, selected_row = table_position(selected)
+    selected_x = origin_x + selected_col * pitch
+    selected_y = origin_y + selected_row * pitch
+
+    # Enlarge the map around the selected element while moving that
+    # element into the exact bounds reserved for the detail tile.
+    scale_x = 1.0 + (tile_width / float(cell) - 1.0) * progress
+    scale_y = 1.0 + (tile_height / float(cell) - 1.0) * progress
+
+    anchor_x = table_mix(selected_x, 0, progress)
+    anchor_y = table_mix(selected_y, tile_y, progress)
+
+    children = [
+        render.Box(
+            width = screen_width,
+            height = screen_height,
+            color = "#000000",
+        ),
+    ]
+
+    # Include dim main-table placeholders for the detached series.
+    cells = [
+        (2, 5, "#303030", False),
+        (2, 6, "#303030", False),
+    ]
+
+    for element in ELEMENTS:
+        col, row = table_position(element)
+        active = element["AtomicNumber"] == selected["AtomicNumber"]
+
+        color = CATEGORY_COLORS[element["Type"]]
+        if not color.startswith("#"):
+            color = "#" + color
+
+        if dim_others and not active:
+            color = "#202020"
+
+        if active and highlight:
+            color = "#ffffff"
+
+        cells.append((col, row, color, active))
+
+    # Draw the selected cell last so it remains clearly visible.
+    for active_pass in [False, True]:
+        for col, row, color, active in cells:
+            if active != active_pass:
+                continue
+
+            x = anchor_x + int(round(
+                (col - selected_col) * pitch * scale_x,
+            ))
+            y = anchor_y + int(round(
+                (row - selected_row) * pitch * scale_y,
+            ))
+
+            width = max(1, int(round(cell * scale_x)))
+            height = max(1, int(round(cell * scale_y)))
+
+            table_add_rectangle(
+                children,
+                x,
+                y,
+                width,
+                height,
+                color,
+                screen_width,
+                screen_height,
+            )
+
+            # As the selected cell expands, turn it into a border.
+            # The existing detailed tile replaces it after the zoom.
+            if active and progress > 0 and width > 4 and height > 4:
+                border = unit
+
+                table_add_rectangle(
+                    children,
+                    x + border,
+                    y + border,
+                    width - 2 * border,
+                    height - 2 * border,
+                    "#000000",
+                    screen_width,
+                    screen_height,
+                )
+
+    return render.Stack(children = children)
+
+def build_table_intro(
+        selected,
+        delay,
+        tile_width,
+        tile_height,
+        tile_y):
+    """Overview -> blinking location -> zoom -> brief landing hold."""
+    overview = table_frame(
+        selected,
+        0.0,
+        False,
+        False,
+        tile_width,
+        tile_height,
+        tile_y,
+    )
+
+    highlighted = table_frame(
+        selected,
+        0.0,
+        True,
+        True,
+        tile_width,
+        tile_height,
+        tile_y,
+    )
+
+    normal_selected = table_frame(
+        selected,
+        0.0,
+        False,
+        True,
+        tile_width,
+        tile_height,
+        tile_y,
+    )
+
+    stages = [
+        table_hold(overview, 1000, delay),
+    ]
+
+    for _ in range(3):
+        stages.append(table_hold(highlighted, 180, delay))
+        stages.append(table_hold(normal_selected, 180, delay))
+
+    zoom_frames = []
+    zoom_steps = max(2, int(round(1400 / float(delay))))
+
+    for step in range(zoom_steps + 1):
+        t = step / float(zoom_steps)
+
+        # Smoothstep: accelerate gently, then ease into the landing.
+        progress = t * t * (3.0 - 2.0 * t)
+
+        zoom_frames.append(
+            table_frame(
+                selected,
+                progress,
+                False,
+                True,
+                tile_width,
+                tile_height,
+                tile_y,
+            ),
+        )
+
+    stages.append(render.Animation(children = zoom_frames))
+    stages.append(table_hold(zoom_frames[-1], 150, delay))
+
+    return render.Sequence(children = stages)
+
 def get_main_commentary(element):
     """Describe the element's place in the periodic table."""
     group = element["Group"]
@@ -1524,6 +1784,8 @@ def main(config):
 
     is_double_sized = canvas.is2x()
     screen_width = canvas.width()
+
+    show_intro = config.bool("show_intro", True)
 
     if is_double_sized:
         small_font = "5x8"
@@ -1651,6 +1913,11 @@ def main(config):
     )
 
     # Left-hand periodic-table tile.
+
+    commentary = render.Sequence(
+        children = commentary_stages,
+    )
+
     element_tile = render.Row(
         children = [
             render.Box(
@@ -1731,8 +1998,9 @@ def main(config):
         ],
     )
 
-    return render.Root(
-        child = center_on_square(render.Row(
+    # Existing detail screen, unchanged in content.
+    details = center_on_square(
+        render.Row(
             children = [
                 element_tile,
                 render.Box(
@@ -1743,7 +2011,37 @@ def main(config):
                 commentary,
             ],
             cross_align = "start",
-        )),
+        ),
+    )
+
+    # The tile includes a one-pixel border on each side.
+    tile_width = box_width + 2
+    tile_height = box_width
+
+    # On the square display, center_on_square() centers the detail
+    # scene vertically. Match that landing position for the zoom.
+    scene_height = max(
+        tile_height,
+        len(commentary_texts) * commentary_line_height,
+    )
+    tile_y = (
+        max(0, (canvas.height() - scene_height) // 2) if is_square() else 0
+    )
+
+    sequence_children = [details]
+
+    if show_intro:
+        intro = build_table_intro(
+            selected = current_element,
+            delay = delay,
+            tile_width = tile_width,
+            tile_height = tile_height,
+            tile_y = tile_y,
+        )
+        sequence_children = [intro, details]
+
+    return render.Root(
+        child = render.Sequence(children = sequence_children),
         show_full_animation = True,
         delay = delay,
     )
@@ -1778,6 +2076,13 @@ def get_schema():
     return schema.Schema(
         version = "1",
         fields = [
+            schema.Toggle(
+                id = "show_intro",
+                name = "Table Intro",
+                desc = "Start with a zoom from the full periodic table",
+                icon = "magnifyingGlassPlus",
+                default = True,
+            ),
             schema.Dropdown(
                 id = "scroll",
                 name = "Scroll",
