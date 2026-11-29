@@ -102,9 +102,10 @@ def main(config):
         return []
 
     # ESPN answered, but this team has nothing on the schedule - the normal
-    # state for most of the year.
+    # state for most of the year. Skip the tile rather than spend the
+    # rotation slot saying so.
     if game_data == None:
-        return render_notice("NO GAME", "Nothing scheduled")
+        return []
 
     # Parse game data
     our_team = game_data.get("our_team", "TEAM")
@@ -349,7 +350,7 @@ def get_next_game_from_scoreboard(team_id, timezone):
 
     The scoreboard only covers FBS, so this cannot help a smaller-division
     team. That is fine: when the search comes up empty it returns None, and
-    the caller shows "NO GAME" rather than blanking the panel.
+    the caller skips the tile.
 
     Args:
         team_id: ESPN team ID
@@ -717,49 +718,6 @@ def render_game_display(our_team, opponent, is_home_game, kickoff_date, kickoff_
                 main_align = "start",
                 cross_align = "center",
                 children = children,
-            ),
-        ),
-    )
-
-def render_notice(headline, message):
-    """
-    Renders a short headline over an explanatory line.
-
-    Used for the states that have no game to show. Amber rather than red:
-    an empty schedule is the normal off-season condition, not a fault.
-
-    Args:
-        headline: Short all-caps word or two
-        message: Explanatory line below it
-
-    Returns:
-        render.Root object
-    """
-
-    return render.Root(
-        child = render.Box(
-            child = render.Column(
-                expanded = True,
-                main_align = "center",
-                cross_align = "center",
-                children = [
-                    render.Text(
-                        content = headline,
-                        font = "6x13",
-                        color = "#FFA500",
-                    ),
-                    render.Box(width = 64, height = 2),
-
-                    # Wrapped, because the messages are longer than the 64px
-                    # panel - a plain Text clips them at both ends.
-                    render.WrappedText(
-                        content = message,
-                        font = "tb-8",
-                        color = "#FFFFFF",
-                        width = 64,
-                        align = "center",
-                    ),
-                ],
             ),
         ),
     )
