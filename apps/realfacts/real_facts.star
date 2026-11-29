@@ -93,6 +93,16 @@ PROMPT_TEMPLATE = (
     "State it confidently like a trivia fact. Under 140 characters, one sentence, plain text, no quotes, no markdown, no preamble."
 )
 
+# header: title bar colour, title: title text, bg: body background, text: fact text
+THEMES = {
+    "tabloid": {"name": "Tabloid", "header": "#8B0000", "title": "#FFD700", "bg": "#000000", "text": "#FFFFFF"},
+    "chalkboard": {"name": "Chalkboard", "header": "#5C3A1E", "title": "#F5E6C8", "bg": "#123D2B", "text": "#E8E8E0"},
+    "terminal": {"name": "Terminal", "header": "#003300", "title": "#33FF33", "bg": "#000000", "text": "#33FF33"},
+    "encyclopedia": {"name": "Encyclopedia", "header": "#1A2A5A", "title": "#E8C872", "bg": "#0A0F24", "text": "#F0E6D2"},
+}
+THEME_ORDER = ["tabloid", "chalkboard", "terminal", "encyclopedia"]
+DEFAULT_THEME = "tabloid"
+
 WIDTH, HEIGHT = canvas.size()
 SCALE = 2 if canvas.is2x() else 1
 TITLE_FONT = "terminus-12" if canvas.is2x() else "tom-thumb"
@@ -103,7 +113,7 @@ def main(config):
     """Render a fake fact from Gemini, or skip the app if none is available.
 
     Args:
-        config: App config holding the user's Gemini API key.
+        config: App config holding the user's Gemini API key and theme.
 
     Returns:
         A render.Root, or [] to skip this cycle.
@@ -119,25 +129,33 @@ def main(config):
     if not fact:
         return []
 
+    theme_key = config.get("theme", DEFAULT_THEME)
+    if theme_key == "random":
+        theme_key = THEME_ORDER[random.number(0, len(THEME_ORDER) - 1)]
+    theme = THEMES.get(theme_key, THEMES[DEFAULT_THEME])
+
     return render.Root(
         delay = 100 // SCALE,
         show_full_animation = True,
-        child = render.Column(
-            children = [
-                render.Box(
-                    width = WIDTH,
-                    height = TITLE_HEIGHT,
-                    color = "#8B0000",
-                    child = render.Text(TITLE, font = TITLE_FONT, color = "#FFD700"),
-                ),
-                render.Marquee(
-                    width = WIDTH,
-                    height = HEIGHT - TITLE_HEIGHT,
-                    scroll_direction = "vertical",
-                    offset_start = HEIGHT - TITLE_HEIGHT,
-                    child = render.WrappedText(fact, width = WIDTH, font = BODY_FONT),
-                ),
-            ],
+        child = render.Box(
+            color = theme["bg"],
+            child = render.Column(
+                children = [
+                    render.Box(
+                        width = WIDTH,
+                        height = TITLE_HEIGHT,
+                        color = theme["header"],
+                        child = render.Text(TITLE, font = TITLE_FONT, color = theme["title"]),
+                    ),
+                    render.Marquee(
+                        width = WIDTH,
+                        height = HEIGHT - TITLE_HEIGHT,
+                        scroll_direction = "vertical",
+                        offset_start = HEIGHT - TITLE_HEIGHT,
+                        child = render.WrappedText(fact, width = WIDTH, font = BODY_FONT, color = theme["text"]),
+                    ),
+                ],
+            ),
         ),
     )
 
@@ -185,7 +203,7 @@ def get_schema():
     """Define the app's settings.
 
     Returns:
-        A schema.Schema with the Gemini API key field.
+        A schema.Schema with the Gemini API key and theme fields.
     """
     return schema.Schema(
         version = "1",
@@ -196,6 +214,16 @@ def get_schema():
                 desc = "Free key from aistudio.google.com/apikey",
                 icon = "key",
                 secret = True,
+            ),
+            schema.Dropdown(
+                id = "theme",
+                name = "Theme",
+                desc = "How the fact looks.",
+                icon = "palette",
+                default = DEFAULT_THEME,
+                options = [schema.Option(display = THEMES[k]["name"], value = k) for k in THEME_ORDER] + [
+                    schema.Option(display = "Random", value = "random"),
+                ],
             ),
         ],
     )
