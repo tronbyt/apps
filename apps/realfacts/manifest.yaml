@@ -1,8 +1,8 @@
 ---
 id: real-facts
 name: '#1 Real Facts'
-summary: Absurd facts that sound real
-desc: Uses Google Gemini to make up an amusing, absurd fact that sounds real but isn't. Needs your own Gemini API key. If Gemini doesn't answer, the app is skipped.
+summary: Fake facts and quotes
+desc: Uses Google Gemini to make up amusing, absurd facts that sound real but aren't, and quotes that famous historical figures never said. Needs your own Gemini API key. If Gemini doesn't answer, the app is skipped.
 author: Jeremy Blaker
 fileName: real_facts.star
 packageName: realfacts
@@ -12,4 +12,5 @@ category: entertainment
 tags:
   - fun
   - trivia
+  - quotes
 published: '2026-11-28T00:00:00Z'
