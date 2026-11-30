@@ -19,12 +19,12 @@ HANUKKAH_FIRST_NIGHTS = {
     2030: (12, 20),
 }
 
-def days_until_first_night(current_time):
+def days_until_first_night(current_time, year):
     # Whole calendar days from the local date of current_time to the first
-    # night. Both dates are built at midnight UTC so the gap is an exact
-    # multiple of 24h, free of DST and time-of-day effects.
-    month, day = HANUKKAH_FIRST_NIGHTS[current_time.year]
-    first = time.time(year = current_time.year, month = month, day = day, location = "UTC")
+    # night of `year`'s Hanukkah. Both dates are built at midnight UTC so the
+    # gap is an exact multiple of 24h, free of DST and time-of-day effects.
+    month, day = HANUKKAH_FIRST_NIGHTS[year]
+    first = time.time(year = year, month = month, day = day, location = "UTC")
     today = time.time(year = current_time.year, month = current_time.month, day = current_time.day, location = "UTC")
     if first >= today:
         return int((first - today).hours) // 24
@@ -52,7 +52,15 @@ def main():
             )),
         )
 
-    diff = days_until_first_night(current_time)
+    # A Hanukkah that started in late December can still be running in early
+    # January; show last year's menorah until it ends.
+    diff = None
+    if HANUKKAH_FIRST_NIGHTS.get(current_year - 1):
+        prev_diff = days_until_first_night(current_time, current_year - 1)
+        if prev_diff >= -8 and prev_diff <= 0:
+            diff = prev_diff
+    if diff == None:
+        diff = days_until_first_night(current_time, current_year)
 
     if diff < -8:
         main_child = render.WrappedText(
