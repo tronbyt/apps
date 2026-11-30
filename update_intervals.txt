@@ -486,7 +486,6 @@ houseofcommons: 5
 houstonmetro: 5
 howoldami: 5
 hrbfc: 5
-hubblelive: 5
 iconote: 5
 idlegardener: 5
 ifpaevents: 5
