@@ -1,0 +1,9 @@
+---
+id: radio-station-tracker
+name: Radio Station Tracker
+summary: Radio now playing
+desc: Displays song and program information from radio stations, with optional album artwork.
+author: thombrooks
+category: entertainment
+fileName: radio_station_tracker.star
+packageName: radiostationtracker
