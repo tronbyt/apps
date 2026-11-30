@@ -6,19 +6,29 @@ load("time.star", "time")
 CANDLE_IMAGE = CANDLE_IMAGE_ASSET.readall()
 MAIN_MENORAH_IMAGE = MAIN_MENORAH_IMAGE_ASSET.readall()
 
-def get_hanukkah_dates(year):
-    hanukkah_dates = {
-        2024: "2024-12-25T00:00:00Z",
-        2025: "2025-12-14T00:00:00Z",
-        2026: "2026-12-04T00:00:00Z",
-        2027: "2027-12-24T00:00:00Z",
-        2028: "2028-12-12T00:00:00Z",
-        2029: "2029-12-01T00:00:00Z",
-        2030: "2030-12-20T00:00:00Z",
-    }
-    hanukkah_first_day = time.parse_time(hanukkah_dates[year])
-    hanukkah_last_day = hanukkah_first_day + time.parse_duration("192h")
-    return hanukkah_first_day, hanukkah_last_day
+# Gregorian date of the FIRST NIGHT (first candle lit that evening). Compared
+# against the viewer's local calendar date, so the state changes at local
+# midnight rather than at midnight UTC.
+HANUKKAH_FIRST_NIGHTS = {
+    2024: (12, 25),
+    2025: (12, 14),
+    2026: (12, 4),
+    2027: (12, 24),
+    2028: (12, 12),
+    2029: (12, 1),
+    2030: (12, 20),
+}
+
+def days_until_first_night(current_time):
+    # Whole calendar days from the local date of current_time to the first
+    # night. Both dates are built at midnight UTC so the gap is an exact
+    # multiple of 24h, free of DST and time-of-day effects.
+    month, day = HANUKKAH_FIRST_NIGHTS[current_time.year]
+    first = time.time(year = current_time.year, month = month, day = day, location = "UTC")
+    today = time.time(year = current_time.year, month = current_time.month, day = current_time.day, location = "UTC")
+    if first >= today:
+        return int((first - today).hours) // 24
+    return -(int((today - first).hours) // 24)
 
 def center_on_square(child):
     # Centre the block on square (64x64) panels only; 64x32 and 2x keep the
@@ -42,22 +52,23 @@ def main():
             )),
         )
 
-    hanukkah_first_day, hanukkah_last_day = get_hanukkah_dates(current_year)
+    diff = days_until_first_night(current_time)
 
-    if current_time > hanukkah_last_day:
+    if diff < -8:
         main_child = render.WrappedText(
             content = "Hanukkah is over for %d.See you next year!" % current_year,
             color = "#0000ff",
             font = "CG-pixel-4x5-mono",
         )
-    elif current_time < hanukkah_first_day:
-        countdown_days = int((hanukkah_first_day - current_time).hours / 24) + 1
-        if countdown_days == 1:
+    elif diff > 0:
+        if diff == 1:
             main_child = render.WrappedText("Hanukkah starts tomorrow!", font = "tb-8", color = "#0000ff")
         else:
-            main_child = render.WrappedText("Hanukkah starts in %d days!" % countdown_days, font = "tb-8", color = "#0000ff")
+            main_child = render.WrappedText("Hanukkah starts in %d days!" % diff, font = "tb-8", color = "#0000ff")
     else:
-        num_candles = int((current_time - hanukkah_first_day).hours / 24) + 1
+        # First-night date .. first+7: one more candle each night; first+8 is
+        # the final day of the holiday and keeps all 8 lit.
+        num_candles = min(-diff + 1, 8)
         candles = []
         offset_widths = [0, 80, 96, 112, 136, 152, 168, 184]
         for i in range(0, num_candles):
