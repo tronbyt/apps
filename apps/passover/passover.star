@@ -110,6 +110,15 @@ def days_between(start, end):
 PASSOVER_HEBREW = "פסח"
 CHAG_SAMEACH = "חג שמח"
 
+# 64x32 merges the two Hebrew lines into one greeting (Chag Pesach Sameach).
+CHAG_PESACH_SAMEACH = "חג פסח שמח"
+
+def is_square():
+    # Square (64x64) panels share the 1x code path with 64x32; tell them
+    # apart by shape, never by height (128x64 is also 64 tall).
+    w, h = canvas.size()
+    return h == w
+
 def main(config):
     lat, lng, tz = read_location(config)
     now = time.now().in_location(tz)
@@ -195,8 +204,11 @@ def render_during_passover(day_of_passover):
             ),
         ])
 
+    if not is_square():
+        return render_during_passover_64x32(day_of_passover, day_name)
+
     # The 1x box takes the panel height so the expanded column has rows to
-    # spread into on a square panel; on 64x32 it is the same 32.
+    # spread into on a square panel.
     return render.Root(
         child = render.Box(
             height = canvas.height(),
@@ -267,6 +279,46 @@ def render_during_passover(day_of_passover):
         ),
     )
 
+def render_during_passover_64x32(day_of_passover, day_name):
+    """64x32: the greeting on one line, then the day name and day number."""
+    return render.Root(
+        child = render.Box(
+            width = 64,
+            height = 32,
+            child = render.Column(
+                expanded = True,
+                main_align = "start",
+                cross_align = "center",
+                children = [
+                    # 6x13 Hebrew has no ink in its top 5 rows; trimming one
+                    # leaves 4 blank rows above and below the block
+                    render.Padding(
+                        pad = (0, -1, 0, 0),
+                        child = render.Text(
+                            content = CHAG_PESACH_SAMEACH,
+                            font = "6x13",
+                            color = "#87CEEB",
+                        ),
+                    ),
+                    render.Box(height = 1),
+                    render.Text(
+                        content = day_name,
+                        font = "tom-thumb",
+                        color = "#FFFFFF",
+                    ),
+                    render.Box(height = 1),
+                    render.Row(
+                        children = [
+                            render.Text(content = "Day ", font = "tb-8", color = "#98D8C8"),
+                            render.Text(content = str(day_of_passover), font = "tb-8", color = "#FFD700"),
+                            render.Text(content = " of 8", font = "tb-8", color = "#98D8C8"),
+                        ],
+                    ),
+                ],
+            ),
+        ),
+    )
+
 # --- Countdown ---------------------------------------------------------------
 
 def countdown_row(days_until):
@@ -310,8 +362,11 @@ def render_countdown(year, eve, days_until):
             ),
         ])
 
+    if not is_square():
+        return render_countdown_64x32(year, days_until)
+
     # The 1x box takes the panel height so the expanded column has rows to
-    # spread into on a square panel; on 64x32 it is the same 32.
+    # spread into on a square panel.
     return render.Root(
         child = render.Box(
             height = canvas.height(),
@@ -357,6 +412,41 @@ def render_countdown(year, eve, days_until):
                             color = "#98D8C8",
                         ),
                     ),
+                ],
+            ),
+        ),
+    )
+
+def render_countdown_64x32(year, days_until):
+    """64x32: Hebrew word + year, the label, then the countdown (11+6+13 rows)."""
+    return render.Root(
+        child = render.Box(
+            width = 64,
+            height = 32,
+            child = render.Column(
+                cross_align = "center",
+                children = [
+                    # 6x13 Hebrew has no ink in its top rows; trim them
+                    render.Padding(
+                        pad = (0, -2, 0, 0),
+                        child = render.Row(
+                            children = [
+                                render.Text(content = PASSOVER_HEBREW, font = "6x13", color = "#FFD700"),
+                                render.Box(width = 3, height = 1),
+                                # drop the year onto the Hebrew baseline
+                                render.Padding(
+                                    pad = (0, 6, 0, 0),
+                                    child = render.Text(content = str(year), font = "tom-thumb", color = "#98D8C8"),
+                                ),
+                            ],
+                        ),
+                    ),
+                    render.Text(
+                        content = "Countdown" if days_until > 0 else "Begins",
+                        font = "tom-thumb",
+                        color = "#87CEEB",
+                    ),
+                    countdown_row(days_until),
                 ],
             ),
         ),
