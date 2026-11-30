@@ -5,9 +5,13 @@ Description: Shows countdown to Passover or which day of the 8-day celebration i
 Author: jvivona
 """
 
+load("encoding/json.star", "json")
 load("images/cup.png", CUP = "file")
 load("images/star.png", STAR = "file")
+load("re.star", "re")
 load("render.star", "canvas", "render")
+load("schema.star", "schema")
+load("sunrise.star", "sunrise")
 load("time.star", "time")
 
 # 2x (128x64) adds a Star of David + Kiddush cup and an expanded date line;
@@ -21,51 +25,117 @@ MIDDLE_HEIGHT = 21
 STAR_IMG = STAR.readall()
 CUP_IMG = CUP.readall()
 
-PASSOVER_DATES = [
-    {"year": 2026, "start": "2026-04-01", "end": "2026-04-08"},
-    {"year": 2027, "start": "2027-04-22", "end": "2027-04-29"},
-    {"year": 2028, "start": "2028-04-10", "end": "2028-04-17"},
-    {"year": 2029, "start": "2029-03-31", "end": "2029-04-07"},
-    {"year": 2030, "start": "2030-04-18", "end": "2030-04-25"},
-    {"year": 2031, "start": "2031-04-08", "end": "2031-04-15"},
-    {"year": 2032, "start": "2032-03-27", "end": "2032-04-03"},
-    {"year": 2033, "start": "2033-04-14", "end": "2033-04-21"},
-    {"year": 2034, "start": "2034-04-04", "end": "2034-04-11"},
-    {"year": 2035, "start": "2035-03-24", "end": "2035-03-31"},
-    {"year": 2036, "start": "2036-04-10", "end": "2036-04-17"},
+# Gregorian date of the EVE of Passover: the first seder is that evening
+# (15 Nisan begins at sunset). A Hebrew day begins at sunset, so the holiday
+# is judged by the effective date (see effective_date), not the calendar date.
+PASSOVER_EVES = [
+    (2026, 4, 1),
+    (2027, 4, 21),
+    (2028, 4, 10),
+    (2029, 3, 30),
+    (2030, 4, 17),
+    (2031, 4, 7),
+    (2032, 3, 26),
+    (2033, 4, 13),
+    (2034, 4, 3),
+    (2035, 4, 23),
+    (2036, 4, 11),
 ]
+
+# Used when no location is set or the sun does not set (polar day/night).
+FALLBACK_SUNSET_HOUR = 18
+
+COORD_PATTERN = r"^\s*[-+]?\d+(\.\d+)?\s*$"
+
+def parse_coord(value, limit):
+    # A schema.Location sends lat/lng as strings; reject anything that is not
+    # a plain number within range rather than letting float() fail.
+    if type(value) == "int" or type(value) == "float":
+        v = float(value)
+    elif type(value) == "string" and re.match(COORD_PATTERN, value):
+        v = float(value.strip())
+    else:
+        return None
+    if v < -limit or v > limit:
+        return None
+    return v
+
+def read_location(config):
+    # Returns (lat, lng, timezone); lat/lng are None when no usable location
+    # is configured.
+    raw = config.get("location")
+    loc = json.decode(raw, default = None) if raw else None
+    if type(loc) != "dict":
+        return None, None, time.tz()
+    tz = loc.get("timezone")
+    if type(tz) != "string" or not time.is_valid_timezone(tz):
+        tz = time.tz()
+    lat = parse_coord(loc.get("lat"), 90)
+    lng = parse_coord(loc.get("lng"), 180)
+    if lat == None or lng == None:
+        return None, None, tz
+    return lat, lng, tz
+
+def calendar_date(t):
+    # The local calendar date of t, at midnight UTC so date gaps are exact
+    # multiples of 24h.
+    return time.time(year = t.year, month = t.month, day = t.day, location = "UTC")
+
+def effective_date(now, tz, lat, lng):
+    # The local date, plus one day once today's sunset has passed. `now` is
+    # already in `tz`, so the sunset is looked up for the local date.
+    sunset = None
+    if lat != None:
+        sunset = sunrise.sunset(lat, lng, now)
+    if sunset == None:
+        sunset = time.time(
+            year = now.year,
+            month = now.month,
+            day = now.day,
+            hour = FALLBACK_SUNSET_HOUR,
+            location = tz,
+        )
+    date = calendar_date(now)
+    if now >= sunset:
+        return date + time.parse_duration("24h")
+    return date
+
+def days_between(start, end):
+    # Whole days from start to end; both are midnight-UTC dates.
+    if end >= start:
+        return int((end - start).hours) // 24
+    return -(int((start - end).hours) // 24)
 
 # Hebrew text for Passover
 PASSOVER_HEBREW = "פסח"
 CHAG_SAMEACH = "חג שמח"
 
-def main():
-    now = time.now().in_location(time.tz())
+# 64x32 merges the two Hebrew lines into one greeting (Chag Pesach Sameach).
+CHAG_PESACH_SAMEACH = "חג פסח שמח"
 
-    # Find current or next Passover
-    current_passover = None
-    next_passover = None
+def is_square():
+    # Square (64x64) panels share the 1x code path with 64x32; tell them
+    # apart by shape, never by height (128x64 is also 64 tall).
+    w, h = canvas.size()
+    return h == w
 
-    for passover in PASSOVER_DATES:
-        start_time = time.parse_time(passover["start"] + "T00:00:00Z").in_location(time.tz())
-        end_time = time.parse_time(passover["end"] + "T23:59:59Z").in_location(time.tz())
+def main(config):
+    lat, lng, tz = read_location(config)
+    now = time.now().in_location(tz)
+    today = calendar_date(now)
+    effective = effective_date(now, tz, lat, lng)
 
-        # Check if we're currently in Passover
-        if now >= start_time and now <= end_time:
-            current_passover = passover
-            break
+    # Days since the eve: 1..8 is the holiday (1 = First Seder). Past day 8,
+    # move on to the next year's Passover.
+    for year, month, day in PASSOVER_EVES:
+        eve = time.time(year = year, month = month, day = day, location = "UTC")
+        day_of_passover = days_between(eve, effective)
+        if day_of_passover >= 1 and day_of_passover <= 8:
+            return render_during_passover(day_of_passover)
+        if day_of_passover <= 0:
+            return render_countdown(year, eve, days_between(today, eve))
 
-        # Find next Passover
-        if now < start_time and next_passover == None:
-            next_passover = passover
-            break
-
-    if current_passover:
-        return render_during_passover(current_passover, now, time.tz())
-    elif next_passover:
-        return render_countdown(next_passover, now, time.tz())
-    else:
-        return render_default()
+    return render_default()
 
 # --- 2x sprite helpers -------------------------------------------------------
 
@@ -101,13 +171,8 @@ def frame_2x(children):
 
 # --- During Passover ---------------------------------------------------------
 
-def render_during_passover(passover, now, timezone):
-    """Render display during Passover showing which day it is"""
-    start_time = time.parse_time(passover["start"] + "T00:00:00Z").in_location(timezone)
-
-    # Calculate which day of Passover (1-8)
-    days_diff = int((now - start_time).hours / 24) + 1
-    day_of_passover = min(days_diff, 8)
+def render_during_passover(day_of_passover):
+    """Render display during Passover showing which day it is (1-8)"""
 
     # Day names for the 8 days
     day_names = [
@@ -139,8 +204,11 @@ def render_during_passover(passover, now, timezone):
             ),
         ])
 
+    if not is_square():
+        return render_during_passover_64x32(day_of_passover, day_name)
+
     # The 1x box takes the panel height so the expanded column has rows to
-    # spread into on a square panel; on 64x32 it is the same 32.
+    # spread into on a square panel.
     return render.Root(
         child = render.Box(
             height = canvas.height(),
@@ -211,41 +279,94 @@ def render_during_passover(passover, now, timezone):
         ),
     )
 
-# --- Countdown ---------------------------------------------------------------
-
-def render_countdown(passover, now, timezone):
-    """Render countdown to next Passover"""
-    start_time = time.parse_time(passover["start"] + "T00:00:00Z").in_location(timezone)
-
-    # Calculate time until Passover
-    time_until = start_time - now
-    days_until = int(time_until.hours / 24)
-
-    if IS2X:
-        # Parse at noon UTC so the displayed calendar date never shifts a day
-        # under a negative UTC offset (e.g. America/New_York).
-        start_disp = time.parse_time(passover["start"] + "T12:00:00Z").in_location(timezone)
-        return frame_2x([
-            top_row_2x(True),
-            render.Row(
+def render_during_passover_64x32(day_of_passover, day_name):
+    """64x32: the greeting on one line, then the day name and day number."""
+    return render.Root(
+        child = render.Box(
+            width = 64,
+            height = 32,
+            child = render.Column(
+                expanded = True,
+                main_align = "start",
                 cross_align = "center",
                 children = [
-                    render.Text(content = str(days_until), font = "6x13", color = "#FFD700"),
-                    render.Text(content = " days", font = "6x13", color = "#FFFFFF"),
+                    # 6x13 Hebrew has no ink in its top 5 rows; trimming one
+                    # leaves 4 blank rows above and below the block
+                    render.Padding(
+                        pad = (0, -1, 0, 0),
+                        child = render.Text(
+                            content = CHAG_PESACH_SAMEACH,
+                            font = "6x13",
+                            color = "#87CEEB",
+                        ),
+                    ),
+                    render.Box(height = 1),
+                    render.Text(
+                        content = day_name,
+                        font = "tom-thumb",
+                        color = "#FFFFFF",
+                    ),
+                    render.Box(height = 1),
+                    render.Row(
+                        children = [
+                            render.Text(content = "Day ", font = "tb-8", color = "#98D8C8"),
+                            render.Text(content = str(day_of_passover), font = "tb-8", color = "#FFD700"),
+                            render.Text(content = " of 8", font = "tb-8", color = "#98D8C8"),
+                        ],
+                    ),
                 ],
             ),
+        ),
+    )
+
+# --- Countdown ---------------------------------------------------------------
+
+def countdown_row(days_until):
+    """Number + day/days, or "Tonight" on the eve itself (before sunset)."""
+    if days_until == 0:
+        return render.Text(content = "Tonight", font = "6x13", color = "#FFD700")
+    unit = "days" if days_until != 1 else "day"
+    if IS2X:
+        return render.Row(
+            cross_align = "center",
+            children = [
+                render.Text(content = str(days_until), font = "6x13", color = "#FFD700"),
+                render.Text(content = " " + unit, font = "6x13", color = "#FFFFFF"),
+            ],
+        )
+    return render.Row(
+        main_align = "center",
+        children = [
+            render.Text(content = str(days_until), font = "6x13", color = "#FFD700"),
+            render.Box(width = 2),
+            render.Text(content = unit, font = "6x13", color = "#FFFFFF"),
+        ],
+    )
+
+def render_countdown(year, eve, days_until):
+    """Render countdown to the eve of the next Passover (days_until >= 0)"""
+
+    if IS2X:
+        # eve is midnight UTC, so formatting it (in UTC) gives the calendar
+        # date in every timezone.
+        return frame_2x([
+            top_row_2x(True),
+            countdown_row(days_until),
             render.Column(
                 cross_align = "center",
                 children = [
-                    render.Text(content = start_disp.format("Monday"), font = "5x8", color = "#FFFFFF"),
-                    render.Text(content = start_disp.format("January 2"), font = "tom-thumb", color = "#FFFFFF"),
-                    render.Text(content = str(passover["year"]), font = "tom-thumb", color = "#98D8C8"),
+                    render.Text(content = eve.format("Monday"), font = "5x8", color = "#FFFFFF"),
+                    render.Text(content = eve.format("January 2"), font = "tom-thumb", color = "#FFFFFF"),
+                    render.Text(content = str(year), font = "tom-thumb", color = "#98D8C8"),
                 ],
             ),
         ])
 
+    if not is_square():
+        return render_countdown_64x32(year, days_until)
+
     # The 1x box takes the panel height so the expanded column has rows to
-    # spread into on a square panel; on 64x32 it is the same 32.
+    # spread into on a square panel.
     return render.Root(
         child = render.Box(
             height = canvas.height(),
@@ -273,27 +394,12 @@ def render_countdown(passover, now, timezone):
                             cross_align = "center",
                             children = [
                                 render.Text(
-                                    content = "Countdown",
+                                    content = "Countdown" if days_until > 0 else "Begins",
                                     font = "tom-thumb",
                                     color = "#87CEEB",
                                 ),
                                 render.Box(height = 1),
-                                render.Row(
-                                    main_align = "center",
-                                    children = [
-                                        render.Text(
-                                            content = str(days_until),
-                                            font = "6x13",
-                                            color = "#FFD700",
-                                        ),
-                                        render.Box(width = 2),
-                                        render.Text(
-                                            content = "days" if days_until != 1 else "day",
-                                            font = "6x13",
-                                            color = "#FFFFFF",
-                                        ),
-                                    ],
-                                ),
+                                countdown_row(days_until),
                             ],
                         ),
                     ),
@@ -301,11 +407,46 @@ def render_countdown(passover, now, timezone):
                     render.Box(
                         height = 8,
                         child = render.Text(
-                            content = str(passover["year"]),
+                            content = str(year),
                             font = "tom-thumb",
                             color = "#98D8C8",
                         ),
                     ),
+                ],
+            ),
+        ),
+    )
+
+def render_countdown_64x32(year, days_until):
+    """64x32: Hebrew word + year, the label, then the countdown (11+6+13 rows)."""
+    return render.Root(
+        child = render.Box(
+            width = 64,
+            height = 32,
+            child = render.Column(
+                cross_align = "center",
+                children = [
+                    # 6x13 Hebrew has no ink in its top rows; trim them
+                    render.Padding(
+                        pad = (0, -2, 0, 0),
+                        child = render.Row(
+                            children = [
+                                render.Text(content = PASSOVER_HEBREW, font = "6x13", color = "#FFD700"),
+                                render.Box(width = 3, height = 1),
+                                # drop the year onto the Hebrew baseline
+                                render.Padding(
+                                    pad = (0, 6, 0, 0),
+                                    child = render.Text(content = str(year), font = "tom-thumb", color = "#98D8C8"),
+                                ),
+                            ],
+                        ),
+                    ),
+                    render.Text(
+                        content = "Countdown" if days_until > 0 else "Begins",
+                        font = "tom-thumb",
+                        color = "#87CEEB",
+                    ),
+                    countdown_row(days_until),
                 ],
             ),
         ),
@@ -345,4 +486,17 @@ def render_default():
                 ],
             ),
         ),
+    )
+
+def get_schema():
+    return schema.Schema(
+        version = "1",
+        fields = [
+            schema.Location(
+                id = "location",
+                name = "Location",
+                desc = "Used to find local sunset, when each day of Passover begins. Without it, 6 PM is used.",
+                icon = "locationDot",
+            ),
+        ],
     )
