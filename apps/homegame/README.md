@@ -48,7 +48,7 @@ ESPN's unofficial college football API:
 
 The scoreboard only ever covers FBS, with or without `groups=80`. A smaller
 division team whose payload has no `nextEvent` therefore has no second source,
-and the app says so with **No game** instead of blanking the panel.
+and the app treats it as having no game scheduled.
 
 ## Display layout
 
@@ -88,12 +88,13 @@ that length sits flush against the edge with every glyph intact.
    down to; without this state the panel sat at `0m` until midnight.
 5. **Postponed / Canceled** — `POSTPONED` or `CANCELED` in amber. These arrive as the
    same `post` state as a finished game, so they are separated out by status name.
-6. **No game** — ESPN answered but the team has nothing scheduled: `NO GAME` in amber
-   over a wrapped line. This is the off-season display, so it is a normal state, and
-   amber rather than red because nothing is wrong.
-7. **Unreachable** — ESPN could not be reached at all: `main` returns `[]`, so the app
-   sits the cycle out instead of holding the panel on a failure the viewer cannot fix.
-   A team that simply has nothing scheduled is **not** this state — it is state 6.
+6. **No game** — ESPN answered but the team has nothing scheduled, the normal
+   off-season condition: `main` returns `[]`, so the app is left out of the rotation
+   instead of spending a slot saying there is nothing to show. It reappears on its own
+   once a game is on the schedule.
+7. **Unreachable** — ESPN could not be reached at all: `main` also returns `[]`, so the
+   app sits the cycle out instead of holding the panel on a failure the viewer cannot
+   fix.
 
 "Game day" means the same calendar day as kickoff in the display timezone, not a
 rolling 24-hour window.
