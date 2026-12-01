@@ -1,5 +1,5 @@
 """
-Applet: Real Facts
+Applet: Fake Facts
 Summary: Fake facts and quotes
 Description: Uses Google Gemini to make up amusing, absurd facts that sound real but aren't, and quotes that famous historical figures never said. Needs your own Gemini API key. If Gemini doesn't answer, the app is skipped.
 Author: Jeremy Blaker
@@ -10,9 +10,6 @@ load("random.star", "random")
 load("render.star", "canvas", "render")
 load("schema.star", "schema")
 load("time.star", "time")
-
-TITLE = "#1 Real Facts"
-QUOTES_TITLE = "#1 Real Quotes"
 
 MODE_OPTIONS = [("Facts", "facts"), ("Quotes", "quotes"), ("Both", "both")]
 DEFAULT_MODE = "both"
@@ -136,12 +133,12 @@ PROMPT_TEMPLATE = (
     "State it confidently like a trivia fact. Under 140 characters, one sentence, plain text, no quotes, no markdown, no preamble."
 )
 
-# header: title bar colour, title: title text, bg: body background, text: fact text
+# bg: background, text: fact/quote text, accent: quote attribution
 THEMES = {
-    "tabloid": {"name": "Tabloid", "header": "#8B0000", "title": "#FFD700", "bg": "#000000", "text": "#FFFFFF"},
-    "chalkboard": {"name": "Chalkboard", "header": "#5C3A1E", "title": "#F5E6C8", "bg": "#123D2B", "text": "#E8E8E0"},
-    "terminal": {"name": "Terminal", "header": "#003300", "title": "#33FF33", "bg": "#000000", "text": "#33FF33"},
-    "encyclopedia": {"name": "Encyclopedia", "header": "#1A2A5A", "title": "#E8C872", "bg": "#0A0F24", "text": "#F0E6D2"},
+    "tabloid": {"name": "Tabloid", "accent": "#FFD700", "bg": "#000000", "text": "#FFFFFF"},
+    "chalkboard": {"name": "Chalkboard", "accent": "#F5E6C8", "bg": "#123D2B", "text": "#E8E8E0"},
+    "terminal": {"name": "Terminal", "accent": "#33FF33", "bg": "#000000", "text": "#33FF33"},
+    "encyclopedia": {"name": "Encyclopedia", "accent": "#E8C872", "bg": "#0A0F24", "text": "#F0E6D2"},
 }
 THEME_ORDER = ["tabloid", "chalkboard", "terminal", "encyclopedia"]
 DEFAULT_THEME = "tabloid"
@@ -154,9 +151,7 @@ QUOTE_TEMPLATE = (
 
 WIDTH, HEIGHT = canvas.size()
 SCALE = 2 if canvas.is2x() else 1
-TITLE_FONT = "terminus-12" if canvas.is2x() else "tom-thumb"
 BODY_FONT = "terminus-16" if canvas.is2x() else "tb-8"
-TITLE_HEIGHT = 8 * SCALE
 
 def main(config):
     """Render a fake fact or quote from Gemini, or skip the app if none is available.
@@ -199,22 +194,12 @@ def main(config):
         show_full_animation = True,
         child = render.Box(
             color = theme["bg"],
-            child = render.Column(
-                children = [
-                    render.Box(
-                        width = WIDTH,
-                        height = TITLE_HEIGHT,
-                        color = theme["header"],
-                        child = render.Text(QUOTES_TITLE if figure else TITLE, font = TITLE_FONT, color = theme["title"]),
-                    ),
-                    render.Marquee(
-                        width = WIDTH,
-                        height = HEIGHT - TITLE_HEIGHT,
-                        scroll_direction = "vertical",
-                        offset_start = HEIGHT - TITLE_HEIGHT,
-                        child = render_body(text, figure, theme),
-                    ),
-                ],
+            child = render.Marquee(
+                width = WIDTH,
+                height = HEIGHT,
+                scroll_direction = "vertical",
+                offset_start = HEIGHT,
+                child = render_body(text, figure, theme),
             ),
         ),
     )
@@ -236,7 +221,7 @@ def render_body(text, figure, theme):
     return render.Column(
         children = [
             render.WrappedText("\"%s\"" % text, width = WIDTH, font = BODY_FONT, color = theme["text"]),
-            render.WrappedText("- " + figure, width = WIDTH, font = BODY_FONT, color = theme["title"]),
+            render.WrappedText("- " + figure, width = WIDTH, font = BODY_FONT, color = theme["accent"]),
         ],
     )
 

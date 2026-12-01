@@ -1,11 +1,11 @@
 ---
-id: real-facts
-name: '#1 Real Facts'
+id: fake-facts
+name: Fake Facts
 summary: Fake facts and quotes
 desc: Uses Google Gemini to make up amusing, absurd facts that sound real but aren't, and quotes that famous historical figures never said. Needs your own Gemini API key. If Gemini doesn't answer, the app is skipped.
 author: Jeremy Blaker
-fileName: real_facts.star
-packageName: realfacts
+fileName: fake_facts.star
+packageName: fakefacts
 recommendedInterval: 10
 supports64x64: true
 category: entertainment
