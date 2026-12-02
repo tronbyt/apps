@@ -10,12 +10,13 @@ function defaultPortFor(hostname) {
   return name === 'umbrel.local' || name === 'umbrel' ? UMBREL_SERVER_PORT : DEFAULT_SERVER_PORT;
 }
 
+// A loopback, private or link-local IP address, or a local name (localhost, .local, .home.arpa, or a single word).
+// IP addresses are checked first, as a public IPv6 address has no dots either.
 export function isLocalNetworkHostname(hostname) {
   const normalized = hostname.toLowerCase().replace(/^\[|\]$/g, '');
-  if (normalized === 'localhost' || normalized.endsWith('.localhost') ||
-      normalized.endsWith('.local') || normalized.endsWith('.home.arpa') ||
-      !normalized.includes('.')) {
-    return true;
+
+  if (normalized.includes(':')) {
+    return normalized === '::1' || /^f[cd]/.test(normalized) || /^fe[89ab]/.test(normalized);
   }
 
   const ipv4 = normalized.split('.').map(part => Number(part));
@@ -27,10 +28,9 @@ export function isLocalNetworkHostname(hostname) {
       (ipv4[0] === 192 && ipv4[1] === 168);
   }
 
-  return normalized === '::1' ||
-    normalized.startsWith('fc') ||
-    normalized.startsWith('fd') ||
-    /^fe[89ab]/.test(normalized);
+  return normalized === 'localhost' || normalized.endsWith('.localhost') ||
+    normalized.endsWith('.local') || normalized.endsWith('.home.arpa') ||
+    !normalized.includes('.');
 }
 
 // The port as typed ("" when none), checked before the browser rejects it with a vaguer message.

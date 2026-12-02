@@ -66,7 +66,8 @@ test('allows HTTP only for local-network server names and addresses', () => {
     assert.doesNotThrow(() => normalizeServerUrl(`http://${hostname}:19192`));
   }
 
-  for (const hostname of ['example.com', '8.8.8.8', '172.32.0.1']) {
+  // A public IPv6 address has no dots, but it isn't a local name
+  for (const hostname of ['example.com', '8.8.8.8', '172.32.0.1', '[2001:4860:4860::8888]']) {
     assert.equal(isLocalNetworkHostname(hostname), false, hostname);
     assert.throws(
       () => normalizeServerUrl(`http://${hostname}:19192`),
