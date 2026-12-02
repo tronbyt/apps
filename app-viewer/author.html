@@ -12,7 +12,7 @@
 
     <body>
         <div class="container py-4">
-            <div class="viewer-header mb-4">
+            <div class="viewer-header d-flex justify-content-between align-items-center mb-4">
                 <h1 class="main-title mb-0">
                     <a href="index.html" class="home-link" title="Tronbyt App Viewer home">
                         <img src="https://avatars.githubusercontent.com/u/200508996?s=48&v=4" alt="">
@@ -20,6 +20,14 @@
                         <span class="title-short">App Viewer</span>
                     </a>
                 </h1>
+                <button type="button"
+                        class="btn btn-secondary server-settings-button"
+                        data-bs-toggle="modal"
+                        data-bs-target="#tronbyt-server-modal"
+                        title="Tronbyt Server settings">
+                    <span class="connection-icon" aria-hidden="true"></span>
+                    <span id="tronbyt-settings-label">Add Tronbyt Server</span>
+                </button>
             </div>
 
             <a href="index.html" class="btn btn-secondary mb-3">← Back to Apps</a>
@@ -34,6 +42,41 @@
             </div>
 
             <div id="author-content"></div>
+        </div>
+        <div class="modal fade" id="tronbyt-server-modal" tabindex="-1" aria-labelledby="tronbyt-server-modal-title" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <form id="tronbyt-server-form">
+                        <div class="modal-header">
+                            <h2 class="modal-title fs-5" id="tronbyt-server-modal-title">Tronbyt Server</h2>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            <p class="server-intro">Install apps directly to your Tronbyt devices.</p>
+                            <p class="server-requirement">Requires <a href="https://github.com/tronbyt/server/releases/" target="_blank" rel="noopener">Tronbyt Server v2.x.x</a> or later.</p>
+                            <label for="tronbyt-server-url" class="form-label">Server address</label>
+                            <input type="text"
+                                   inputmode="url"
+                                   class="form-control"
+                                   id="tronbyt-server-url"
+                                   autocomplete="url"
+                                   placeholder="e.g. 192.168.1.20:8000">
+                            <p class="server-help mt-3 mb-2">Enter your Tronbyt Server address above and select Continue. Your server opens in a new tab: sign in if asked, and it comes straight back to the App Viewer.</p>
+                            <div class="connection-primary-actions">
+                                <div>
+                                    <button type="button" class="btn btn-secondary" id="clear-tronbyt-server">Clear</button>
+                                    <a class="btn btn-secondary" id="open-tronbyt-server" target="_blank" rel="noopener" hidden>Open Server</a>
+                                </div>
+                                <button type="submit" class="btn btn-success">Continue</button>
+                            </div>
+                            <div id="tronbyt-server-error" role="alert" aria-live="polite"></div>
+                            <div id="connection-troubleshooting" class="connection-troubleshooting mt-3" hidden>
+                                <p>Your Tronbyt Server hasn’t come back yet. Check the address is right and that you can sign in. If it showed its home page after you signed in, it needs updating to v2.x.x or later (if you’re not its admin, ask them).</p>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
         </div>
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
         <script type="module" src="main.js"></script>

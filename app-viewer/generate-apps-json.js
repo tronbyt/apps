@@ -155,6 +155,20 @@ export function appPageUrl(app) {
   return `${SITE_URL}details/${encodeURIComponent(app.name)}`;
 }
 
+// "Add to my Tronbyt" link for an app: apps.tronbyt.com/install/<app>. Anyone can share it. It is the app's details
+// page, marked so the page carries on to adding the app: straight to the visitor's own Tronbyt Server's install page
+// if one is verified in this browser (which only shows the app and asks which device), otherwise it asks for the
+// server address first. Search engines are pointed at the details page.
+export function installPageUrl(app) {
+  return `${SITE_URL}install/${encodeURIComponent(app.name)}`;
+}
+
+export function markAsInstallPage(detailsHtml) {
+  return detailsHtml.replace('</head>', `    <meta name="robots" content="noindex">
+        <meta name="tronbyt-install" content="add">
+    </head>`);
+}
+
 export function buildAppMetaTags(app, cardPath = SITE_CARD) {
   const name = app.displayName || app.name;
   const title = `${name} - Tronbyt App`;
@@ -540,6 +554,12 @@ function generateHtmlFiles(apps, cards) {
                 ${buildAppPrerender(app)}
             </div>`);
     writeFileSync(join(detailsDir, `${app.name}.html`), appHtml);
+  }
+
+  const installDir = join(outputDir, 'install');
+  mkdirSync(installDir, { recursive: true });
+  for (const app of apps) {
+    writeFileSync(join(installDir, `${app.name}.html`), markAsInstallPage(readFileSync(join(detailsDir, `${app.name}.html`), 'utf8')));
   }
 }
 
