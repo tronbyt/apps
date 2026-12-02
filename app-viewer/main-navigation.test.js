@@ -35,6 +35,7 @@ globalThis.requestAnimationFrame = callback => {
 const {
   buildAppSourceUrl,
   filterAndSortApps,
+  installLinkUrl,
   normalizeCatalogueMetadata,
   rememberViewerScroll,
   restoreViewerScroll,
@@ -182,5 +183,20 @@ test('the shared link is the page alone', () => {
   assert.equal(
     shareablePageUrl('https://apps.tronbyt.com/authors/robert-ison?q=clock'),
     'https://apps.tronbyt.com/authors/robert-ison'
+  );
+});
+
+test('builds the install link from an app page address', () => {
+  assert.equal(
+    installLinkUrl('https://apps.tronbyt.com/details/uptime_kuma.html?display=wide&scroll=2109#readme'),
+    'https://apps.tronbyt.com/install/uptime_kuma'
+  );
+  assert.equal(
+    installLinkUrl('https://saltedlolly.github.io/tronbyt-apps/details/birthdays'),
+    'https://saltedlolly.github.io/tronbyt-apps/install/birthdays'
+  );
+  assert.equal(
+    installLinkUrl('https://apps.tronbyt.com/install/birthdays?add=1'),
+    'https://apps.tronbyt.com/install/birthdays'
   );
 });
