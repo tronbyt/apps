@@ -1403,12 +1403,30 @@ SCENES = [
     s_mittens,
 ]
 
+# Plain winter scenes for counts past the last unique day (only reached with
+# "Show from" 100 or All year). Christmas-specific scenes (Santa, presents,
+# the tree, stockings, ...) stay on their own days.
+WINTER = [
+    s_mittens,
+    s_lantern,
+    s_comet,
+    s_aurora,
+    s_cardinal,
+    s_snowballs,
+    s_skater,
+    s_forest,
+    s_sledding,
+    s_snowflake,
+    s_cocoa,
+    s_snowman,
+]
+
 def scene_for(days):
-    """Scene for a day count. Past the last scene (45) they repeat from 1."""
+    """Scene for a day count. Past the last unique scene, cycle through WINTER."""
     n = len(SCENES) - 1
     if days <= n:
         return SCENES[days]
-    return SCENES[(days - 1) % n + 1]
+    return WINTER[(days - n) % len(WINTER)]
 
 # ------------------------------------------------------------------ layout
 
@@ -1476,7 +1494,7 @@ def days_until_christmas():
 def main(config):
     override = config.str("days", "").strip()
     if override.isdigit():
-        days = min(int(override), len(SCENES) - 1)
+        days = min(int(override), 366)
     else:
         days = days_until_christmas()
         show_from = int(config.str("show_from", "45"))
@@ -1512,6 +1530,6 @@ def get_schema():
             ),
             schema.Color(id = "number_color", name = "Number color", desc = "Color of the day count", icon = "palette", default = RED),
             schema.Color(id = "label_color", name = "Label color", desc = "Color of DAYS", icon = "palette", default = "#30D050"),
-            schema.Text(id = "days", name = "Preview day", desc = "Force a day count (0-45) to preview its animation; leave blank", icon = "eye", default = ""),
+            schema.Text(id = "days", name = "Preview day", desc = "Force a day count (0-366) to preview its animation; leave blank", icon = "eye", default = ""),
         ],
     )
