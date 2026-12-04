@@ -40,8 +40,6 @@ def main(config):
     scale = 2 if canvas.is2x() else 1
     font = "terminus-16" if canvas.is2x() else "tom-thumb"
 
-    marquee_delay = 50 if canvas.is2x() else 100
-
     url = BASE_URL + "/parks/" + park_slug + "/live"
     res = http.get(url, ttl_seconds = CACHE_TIME_SECONDS, headers = {"User-Agent": "RopeDropNewsApplet/1.0"})
     if res.status_code != 200:
@@ -267,7 +265,7 @@ def get_schema():
                 id = "speed",
                 name = "Speed",
                 desc = "Choose the speed for each ride slide.",
-                icon = "speed",
+                icon = "gaugeHigh",
                 default = "100",
                 options = [
                     schema.Option(display = "Fast", value = "50"),
