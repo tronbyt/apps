@@ -1,4 +1,4 @@
-For new apps to be considered you MUST join the discord and submit a topic describing your app here https://discord.com/channels/1343943766976888914/1578509368713019576
+For new apps to be considered you MUST join the discord and submit a topic describing your app in the #new-apps-submissions channel
 Join the discord here : https://discord.gg/JMKrNUfDTH
 
 NEW APP SUBMISSION QUESTIONS:
