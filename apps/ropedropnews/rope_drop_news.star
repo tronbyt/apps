@@ -40,6 +40,8 @@ def main(config):
     scale = 2 if canvas.is2x() else 1
     font = "terminus-16" if canvas.is2x() else "tom-thumb"
 
+    marquee_delay = 50 if canvas.is2x() else 100
+
     url = BASE_URL + "/parks/" + park_slug + "/live"
     res = http.get(url, ttl_seconds = CACHE_TIME_SECONDS, headers = {"User-Agent": "RopeDropNewsApplet/1.0"})
     if res.status_code != 200:
@@ -71,10 +73,12 @@ def main(config):
         scroll_direction = "horizontal",
     )
 
+    header_height = 8 * scale
+
     # Top title
     header = render.Box(
         width = width,
-        height = 8 * scale,
+        height = header_height,
         color = "#2e2e2e",
         child = header_content,
     )
@@ -97,9 +101,9 @@ def main(config):
                             main_align = "center",
                             cross_align = "center",
                             children = [
-                                render.Emoji("⛔️", height = 10),
-                                render.Text(" Closed ", font = "tb-8", color = RED),
-                                render.Emoji("⛔️", height = 10),
+                                render.Emoji("⛔️", height = 20 if canvas.is2x() else 10),
+                                render.Text(" Closed ", font = "10x20" if canvas.is2x() else "tb-8", color = RED),
+                                render.Emoji("⛔️", height = 20 if canvas.is2x() else 10),
                             ],
                         ),
                     ),
@@ -233,7 +237,8 @@ def main(config):
                     ),
                 )
 
-    frame_delay = 60 if canvas.is2x() else 100
+    speed = config.str("speed", "100")
+    frame_delay = int(speed)
 
     return render.Root(
         delay = frame_delay,
@@ -257,6 +262,18 @@ def get_schema():
                 icon = "locationDot",
                 default = DEFAULT_PARK,
                 options = PARKS,
+            ),
+            schema.Dropdown(
+                id = "speed",
+                name = "Speed",
+                desc = "Choose the speed for each ride slide.",
+                icon = "speed",
+                default = "100",
+                options = [
+                    schema.Option(display = "Fast", value = "50"),
+                    schema.Option(display = "Medium", value = "100"),
+                    schema.Option(display = "Slow", value = "150"),
+                ],
             ),
             schema.Toggle(
                 id = "disable_when_park_closed",
