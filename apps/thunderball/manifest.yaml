@@ -6,6 +6,8 @@ desc: Results for the most recent draw of the UK national lottery's Thunderball 
 author: dinosaursrarr
 fileName: thunderball.star
 packageName: thunderball
+broken: true
+brokenReason: Lottery results feed returns unparseable CSV.
 recommendedInterval: 5
 category: utilities
 tags:

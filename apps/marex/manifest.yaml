@@ -6,6 +6,8 @@ desc: Shows today's tide table for a Brazilian beach using the Tabua Mare API.
 author: flavioribeiro
 fileName: marex.star
 packageName: marex
+broken: true
+brokenReason: 'tabuamare.devtu.qzz.io: no such host'
 recommendedInterval: 30
 category: weather
 published: '2026-06-30T19:20:58Z'

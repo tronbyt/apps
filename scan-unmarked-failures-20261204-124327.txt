@@ -1,0 +1,277 @@
+=== afl ===
+pixlet render --timeout 30s -o <tmp> apps/afl
+Error: error rendering: error running script: Traceback (most recent call last):
+  afl/afl.star:135:17: in main
+Error in fail: fail: Squiggle request failed with status 403
+
+=== astropicofday ===
+pixlet render --timeout 30s -o <tmp> apps/astropicofday
+Error: error rendering: error running script: Traceback (most recent call last):
+  astropicofday/astro_pic_of_day.star:26:20: in main
+  astropicofday/astro_pic_of_day.star:106:24: in get_apod
+Error in get: Get "https://api.nasa.gov/planetary/apod?api_key=TZpCjZ84E9ClE93Utu4c5BnfhGXvBEOfcWyJ2OaR&thumbs=True": context deadline exceeded
+
+=== brawlstarsmaps ===
+pixlet render --timeout 30s -o <tmp> apps/brawlstarsmaps
+Error: error rendering: error running script: Traceback (most recent call last):
+  brawlstarsmaps/brawlstars_maps.star:24:27: in main
+Error in Text: unpacking arguments for Text: Text: for parameter font: got AppletConfig, want string
+
+=== chesscomelo ===
+pixlet render --timeout 30s -o <tmp> apps/chesscomelo
+Error: error rendering: error running script: Traceback (most recent call last):
+  chesscomelo/chesscom_elo.star:107:38: in main
+  chesscomelo/chesscom_elo.star:89:70: in get_profile_image
+Error in json: invalid character '<' looking for beginning of value
+
+=== chicagotribune ===
+pixlet render --timeout 30s -o <tmp> apps/chicagotribune
+Error: error rendering: error running script: Traceback (most recent call last):
+  chicagotribune/chicago_tribune.star:26:33: in main
+  chicagotribune/chicago_tribune.star:158:17: in get_cacheable_data
+Error in fail: fail: Could not pull stories from the Chicago Tribune. Request failed with status %d 403
+
+=== cpblscores ===
+pixlet render --timeout 30s -o <tmp> apps/cpblscores
+Error: error rendering: error running script: Traceback (most recent call last):
+  cpblscores/cpbl_scores.star:97:24: in main
+  cpblscores/cpbl_scores.star:243:29: in get_scores
+  cpblscores/cpbl_scores.star:442:13: in get_cachable_data
+Error in fail: fail: request to https://www.thesportsdb.com/api/v1/json/3/eventslast.php?id=144302 failed with status code: 403 - The old '3' Free Sports API key is permanently disabled, Please use the new test key "123" or sign up to premium here https://www.thesportsdb.com/pricing
+
+=== craftnft ===
+pixlet render --timeout 30s -o <tmp> apps/craftnft
+Error: error rendering: error running script: Traceback (most recent call last):
+  craftnft/craftnft.star:29:37: in main
+  craftnft/craftnft.star:77:39: in fetch_random_nft
+  craftnft/craftnft.star:135:20: in fetch_image_dict
+Error in get: Get "https://api.craft.network/user/hx5c9d08a9d85539760b69e160d9376bc5eed948f5": context deadline exceeded
+
+=== ctaltracker ===
+pixlet render --timeout 30s -o <tmp> apps/ctaltracker
+Error: error rendering: failed to load applet: calling schema function for ctaltracker: Traceback (most recent call last):
+  ctaltracker/cta_l_tracker.star:79:40: in get_schema
+  ctaltracker/cta_l_tracker.star:57:24: in fetch_cta_stations
+Error in get: Get "https://data.cityofchicago.org/resource/8pix-ypme.json": context deadline exceeded
+
+=== customstatus ===
+pixlet render --timeout 30s -o <tmp> apps/customstatus
+Error: error rendering: error running script: Traceback (most recent call last):
+  customstatus/custom_status.star:37:25: in main
+Error in decode: illegal base64 data at input byte 0
+
+=== ddayclock ===
+pixlet render --timeout 30s -o <tmp> apps/ddayclock
+Error: error rendering: error running script: Traceback (most recent call last):
+  ddayclock/ddayclock.star:34:24: in main
+  ddayclock/ddayclock.star:125:77: in get_data
+Error: list index 1 out of range [-1:0]
+
+=== edinburghbus ===
+pixlet render --timeout 30s -o <tmp> apps/edinburghbus
+Error: error rendering: error running script: Traceback (most recent call last):
+  edinburghbus/edinburgh_bus.star:43:30: in main
+  edinburghbus/edinburgh_bus.star:115:13: in fetch_bus_info
+Error in fail: fail: API request failed with status %d 404
+
+=== esbnyccolors ===
+pixlet render --timeout 30s -o <tmp> apps/esbnyccolors
+Error: error rendering: error running script: Traceback (most recent call last):
+  esbnyccolors/esb_nyc_colors.star:70:33: in main
+  esbnyccolors/esb_nyc_colors.star:253:21: in render_vertically
+  esbnyccolors/esb_nyc_colors.star:149:16: in frame_budget
+Error: module has no .max_duration_ms field or method
+
+=== espnfantasyfootball ===
+pixlet render --timeout 30s -o <tmp> apps/espnfantasyfootball
+Error: error rendering: error running script: Traceback (most recent call last):
+  espnfantasyfootball/espn_fantasy_fb.star:44:32: in main
+  espnfantasyfootball/espn_fantasy_fb.star:300:34: in box_scores
+  espnfantasyfootball/espn_fantasy_fb.star:318:39: in get_team_data
+Error: key "totalProjectedPointsLive" not in dict
+
+=== euromillions ===
+pixlet render --timeout 30s -o <tmp> apps/euromillions
+Error: error rendering: error running script: Traceback (most recent call last):
+  euromillions/euromillions.star:74:40: in main
+  euromillions/euromillions.star:50:27: in fetch_latest_result
+Error in read_all: parse error on line 1, column 15: bare " in non-quoted-field
+
+=== fbimostwanted ===
+pixlet render --timeout 30s -o <tmp> apps/fbimostwanted
+Error: error rendering: error running script: Traceback (most recent call last):
+  fbimostwanted/fbimostwanted.star:155:29: in main
+Error in Image: decoding image data: image: unknown format
+
+=== genconcountdown ===
+pixlet render --timeout 30s -o <tmp> apps/genconcountdown
+Error: error rendering: error running script: Traceback (most recent call last):
+  genconcountdown/gen_con_countdown.star:32:25: in main
+Error: unknown binary op: NoneType - time.time
+
+=== githubassignedissues ===
+pixlet render --timeout 30s -o <tmp> apps/githubassignedissues
+Error: error rendering: failed to load applet: calling schema function for githubassignedissues: Traceback (most recent call last):
+  githubassignedissues/github_assigned_issues.star:285:26: in get_schema
+Error in OAuth2: unpacking arguments for OAuth2: OAuth2: unexpected keyword argument "token_endpoint"
+
+=== guardiannews ===
+pixlet render --timeout 30s -o <tmp> apps/guardiannews
+Error: error rendering: error running script: Traceback (most recent call last):
+  guardiannews/guardian_news.star:36:35: in main
+  guardiannews/guardian_news.star:149:16: in connectionError
+Error: function connectionError missing 1 argument (config)
+
+=== jimothy ===
+pixlet render --timeout 30s -o <tmp> apps/jimothy
+Error: error rendering: error running script: Traceback (most recent call last):
+  jimothy/jimothy.star:17:29: in main
+Error in Image: unpacking arguments for Image: Image: for parameter "src": got bytes, want string
+
+=== lovelandwebcams ===
+pixlet render --timeout 30s -o <tmp> apps/lovelandwebcams
+Error: error rendering: error running script: Traceback (most recent call last):
+  lovelandwebcams/loveland_webcams.star:58:41: in main
+Error in Image: decoding image data: image: unknown format
+
+=== marex ===
+pixlet render --timeout 30s -o <tmp> apps/marex
+Error: error rendering: error running script: Traceback (most recent call last):
+  marex/marex.star:25:30: in main
+  marex/marex.star:324:23: in get_tide_data
+Error in get: Get "https://tabuamare.devtu.qzz.io/api/v2/tabua-mare/pb01/12/4": dial tcp: lookup tabuamare.devtu.qzz.io: no such host
+
+=== nationallottery ===
+pixlet render --timeout 30s -o <tmp> apps/nationallottery
+Error: error rendering: error running script: Traceback (most recent call last):
+  nationallottery/national_lottery.star:89:40: in main
+  nationallottery/national_lottery.star:66:27: in fetch_latest_result
+Error in read_all: parse error on line 1, column 15: bare " in non-quoted-field
+
+=== noderunners ===
+pixlet render --timeout 30s -o <tmp> apps/noderunners
+Error: error rendering: error running script: Traceback (most recent call last):
+  noderunners/noderunners.star:92:28: in main
+  noderunners/noderunners.star:17:24: in get_current_song
+Error in get: Get "https://jukebox.lighting/jukebox/status.json?chat_id=-1001672416970": remote error: tls: internal error
+
+=== nrlladder ===
+pixlet render --timeout 30s -o <tmp> apps/nrlladder
+Error: error rendering: error running script: Traceback (most recent call last):
+  nrlladder/nrl_ladder.star:54:50: in main
+  nrlladder/nrl_ladder.star:118:60: in get_screen
+Error in Text: unpacking arguments for Text: Text: for parameter "content": got NoneType, want string
+
+=== olympicmedals ===
+pixlet render --timeout 30s -o <tmp> apps/olympicmedals
+Error: error rendering: error running script: Traceback (most recent call last):
+  olympicmedals/olympicmedals.star:292:22: in main
+  olympicmedals/olympicmedals.star:238:19: in fetch_data
+Error in get: Get "https://olympics.com/en/paris-2024/medals": stream error: stream ID 1; INTERNAL_ERROR; received from peer
+
+=== permtimeline ===
+pixlet render --timeout 30s -o <tmp> apps/permtimeline
+Error: error rendering: error running script: Traceback (most recent call last):
+  permtimeline/perm_timeline.star:59:45: in main
+Error: unhandled index operation NoneType[string]
+
+=== petitionsplease ===
+pixlet render --timeout 30s -o <tmp> apps/petitionsplease
+Error: error rendering: error running script: Traceback (most recent call last):
+  petitionsplease/petitions_please.star:124:35: in main
+  petitionsplease/petitions_please.star:120:28: in fetch_open_petition
+  petitionsplease/petitions_please.star:35:25: in extract_petition
+Error: unknown binary op: string + NoneType
+
+=== preciousmetals ===
+pixlet render --timeout 30s -o <tmp> apps/preciousmetals
+Error: error rendering: error running script: Traceback (most recent call last):
+  preciousmetals/precious_metals.star:21:13: in main
+Error in fail: fail: data-asg.goldprice.org/dbXRates/USD request failed with status %d 403
+
+=== pulsechain ===
+pixlet render --timeout 30s -o <tmp> apps/pulsechain
+Error: error rendering: error running script: Traceback (most recent call last):
+  pulsechain/pulsechain.star:39:32: in main
+Error in post: Post "https://error.thegraph.com/apierror.json": dial tcp: lookup error.thegraph.com: no such host
+
+=== radiostationtracker ===
+pixlet render --timeout 30s -o <tmp> apps/radiostationtracker
+Error: error rendering: error running script: Traceback (most recent call last):
+  radiostationtracker/radio_station_tracker.star:170:26: in main
+Error: module has no .max_duration_ms field or method
+
+=== rawmetar ===
+pixlet render --timeout 30s -o <tmp> apps/rawmetar
+Error: error rendering: error running script: Traceback (most recent call last):
+  rawmetar/raw_metar.star:39:25: in main
+Error: key 0 not in dict
+
+=== setforlife ===
+pixlet render --timeout 30s -o <tmp> apps/setforlife
+Error: error rendering: error running script: Traceback (most recent call last):
+  setforlife/set_for_life.star:70:40: in main
+  setforlife/set_for_life.star:47:27: in fetch_latest_result
+Error in read_all: parse error on line 1, column 15: bare " in non-quoted-field
+
+=== skicolorado ===
+pixlet render --timeout 30s -o <tmp> apps/skicolorado
+Error: error rendering: error running script: Traceback (most recent call last):
+  skicolorado/skicolorado.star:221:44: in main
+  skicolorado/skicolorado.star:244:37: in build_screen
+  skicolorado/skicolorado.star:298:37: in build_weather_screen
+Error in WrappedText: unpacking arguments for WrappedText: WrappedText: for parameter "content": got NoneType, want string
+
+=== skordlevolleyball ===
+pixlet render --timeout 30s -o <tmp> apps/skordlevolleyball
+Error: error rendering: error running script: Traceback (most recent call last):
+  skordlevolleyball/skordlevolleyball.star:31:17: in main
+  skordlevolleyball/skordlevolleyball.star:261:19: in get_data
+Error in get: Get "https://skordle.com/scores/?sportid=7&classid=429&clubid=1": context deadline exceeded
+
+=== stop_hitting_mets ===
+pixlet render --timeout 30s -o <tmp> apps/stop_hitting_mets
+Error: error rendering: error running script: Traceback (most recent call last):
+  stop_hitting_mets/stop_hitting_mets.star:27:13: in main
+Error in fail: fail: Can We Please Stop Hitting The Mets request failed with status %d 500
+
+=== swo ===
+pixlet render --timeout 30s -o <tmp> apps/swo
+Error: error rendering: error running script: Traceback (most recent call last):
+  swo/swo.star:22:33: in main
+Error in Image: decoding image data: image: unknown format
+
+=== tcatbusarrivals ===
+pixlet render --timeout 30s -o <tmp> apps/tcatbusarrivals
+Error: error rendering: error running script: Traceback (most recent call last):
+  tcatbusarrivals/tcat_bus_arrivals.star:98:30: in main
+Error in get: Get "https://transitime-api.goswift.ly:443/api/v1/key/81YENWXv/agency/tcat/command/routesDetails": stopped after 10 redirects
+
+=== thetracker ===
+pixlet render --timeout 30s -o <tmp> apps/thetracker
+Error: error rendering: error running script: Traceback (most recent call last):
+  thetracker/the_tracker.star:129:24: in main
+Error in get: Get "https://api.ilo.so/v2/counters/n1bmw0og/": dial tcp: lookup api.ilo.so: no such host
+
+=== thunderball ===
+pixlet render --timeout 30s -o <tmp> apps/thunderball
+Error: error rendering: error running script: Traceback (most recent call last):
+  thunderball/thunderball.star:80:40: in main
+  thunderball/thunderball.star:57:27: in fetch_latest_result
+Error in read_all: parse error on line 1, column 15: bare " in non-quoted-field
+
+=== weather_radar ===
+pixlet render --timeout 30s -o <tmp> apps/weather_radar
+Error: error rendering: error running script: Traceback (most recent call last):
+  weather_radar/weather_radar.star:286:36: in main
+  weather_radar/weather_radar.star:82:19: in fetch_radar_manifest
+Error in get: Get "https://api.rainviewer.com/public/weather-maps.json": context deadline exceeded
+
+=== weathermap ===
+pixlet render --timeout 30s -o <tmp> apps/weathermap
+Error: error rendering: error running script: Traceback (most recent call last):
+  weathermap/weather_map.star:352:37: in main
+  weathermap/weather_map.star:305:39: in fetch_images
+  weathermap/weather_map.star:297:24: in fetch_image
+Error in get: Get "https://tilecache.rainviewer.com/v2/radar/e27835be08ba/256/7/40.68/-73.94/2/0_1.png": context deadline exceeded
+

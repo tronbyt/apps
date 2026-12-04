@@ -6,6 +6,8 @@ desc: Display Arrival Times for TCAT Ithaca Buses at a Specific Stop.
 author: Harry Samuels
 fileName: tcat_bus_arrivals.star
 packageName: tcatbusarrivals
+broken: true
+brokenReason: GoSwift TCAT API stopped after redirect loop.
 recommendedInterval: 5
 category: transit
 tags: []

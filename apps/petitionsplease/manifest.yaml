@@ -6,6 +6,8 @@ desc: Shows currently popular petitions for the UK Parliament and HM Government 
 author: dinosaursrarr
 fileName: petitions_please.star
 packageName: petitionsplease
+broken: true
+brokenReason: UK petitions feed returns incomplete data on bare render.
 recommendedInterval: 5
 category: utilities
 tags:

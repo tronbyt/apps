@@ -1,0 +1,520 @@
+=== afl ===
+✖ apps/afl
+  ▪️ Problem: app failed to render: error rendering: error running script: Traceback (most recent call last):
+    afl/afl.star:135:17: in main
+      Error in fail: fail: Squiggle request failed with status 403
+  ▪️ Solution: try `pixlet render` and resolve any runtime issues
+Error: one or more apps failed checks
+
+=== astropicofday ===
+✖ apps/astropicofday
+  ▪️ Problem: app failed to render: error rendering: error running script: Traceback (most recent call last):
+    astropicofday/astro_pic_of_day.star:26:20: in main
+    astropicofday/astro_pic_of_day.star:106:24: in get_apod
+      Error in get: Get "https://api.nasa.gov/planetary/apod?api_key=TZpCjZ84E9ClE93Utu4c5BnfhGXvBEOfcWyJ2OaR&thumbs=True": context deadline exceeded
+  ▪️ Solution: try `pixlet render` and resolve any runtime issues
+Error: one or more apps failed checks
+
+=== birdbyt ===
+✖ apps/birdbyt
+  ▪️ Problem: app failed to render: error rendering: error running script: Traceback (most recent call last):
+    birdbyt/birdbyt.star:181:41: in main
+    birdbyt/birdbyt.star:83:24: in get_notable_sightings
+      Error in get: Get "https://api.ebird.org/v2/data/obs/geo/recent/notable?back=2&dist=5&includeProvisional=false&lat=42.266&lng=-72.668": context deadline exceeded
+  ▪️ Solution: try `pixlet render` and resolve any runtime issues
+Error: one or more apps failed checks
+
+=== brawlstarsmaps ===
+✖ apps/brawlstarsmaps
+  ▪️ Problem: app failed to render: error rendering: error running script: Traceback (most recent call last):
+    brawlstarsmaps/brawlstars_maps.star:24:27: in main
+      Error in Text: unpacking arguments for Text: Text: for parameter font: got AppletConfig, want string
+  ▪️ Solution: try `pixlet render` and resolve any runtime issues
+Error: one or more apps failed checks
+
+=== chesscomelo ===
+✖ apps/chesscomelo
+  ▪️ Problem: app failed to render: error rendering: error running script: Traceback (most recent call last):
+    chesscomelo/chesscom_elo.star:107:38: in main
+    chesscomelo/chesscom_elo.star:89:70: in get_profile_image
+      Error in json: invalid character '<' looking for beginning of value
+  ▪️ Solution: try `pixlet render` and resolve any runtime issues
+Error: one or more apps failed checks
+
+=== chi-l-track ===
+✖ apps/chi-l-track
+  ▪️ Problem: app failed to load: failed to load applet: calling schema function for chi-l-track: Traceback (most recent call last):
+    chi-l-track/chi_l_track.star:363:36: in get_schema
+    chi-l-track/chi_l_track.star:355:20: in getStationOptions
+      Error in get: Get "https://data.cityofchicago.org/resource/8pix-ypme.json": context deadline exceeded
+  ▪️ Solution: try `pixlet community load-app` and resolve any runtime issues
+Error: one or more apps failed checks
+
+=== chicagotribune ===
+✖ apps/chicagotribune
+  ▪️ Problem: app failed to render: error rendering: error running script: Traceback (most recent call last):
+    chicagotribune/chicago_tribune.star:26:33: in main
+    chicagotribune/chicago_tribune.star:158:17: in get_cacheable_data
+      Error in fail: fail: Could not pull stories from the Chicago Tribune. Request failed with status %d 403
+  ▪️ Solution: try `pixlet render` and resolve any runtime issues
+Error: one or more apps failed checks
+
+=== cpblscores ===
+✖ apps/cpblscores
+  ▪️ Problem: app failed to render: error rendering: error running script: Traceback (most recent call last):
+    cpblscores/cpbl_scores.star:97:24: in main
+    cpblscores/cpbl_scores.star:243:29: in get_scores
+    cpblscores/cpbl_scores.star:442:13: in get_cachable_data
+      Error in fail: fail: request to https://www.thesportsdb.com/api/v1/json/3/eventslast.php?id=144302 failed with status code: 403 - The old '3' Free Sports API key is permanently disabled, Please use the new test key "123" or sign up to premium here https://www.thesportsdb.com/pricing
+  ▪️ Solution: try `pixlet render` and resolve any runtime issues
+Error: one or more apps failed checks
+
+=== craftnft ===
+✖ apps/craftnft
+  ▪️ Problem: app failed to render: error rendering: error running script: Traceback (most recent call last):
+    craftnft/craftnft.star:29:37: in main
+    craftnft/craftnft.star:77:39: in fetch_random_nft
+    craftnft/craftnft.star:135:20: in fetch_image_dict
+      Error in get: Get "https://api.craft.network/user/hx5c9d08a9d85539760b69e160d9376bc5eed948f5": context deadline exceeded
+  ▪️ Solution: try `pixlet render` and resolve any runtime issues
+Error: one or more apps failed checks
+
+=== ctaltracker ===
+✖ apps/ctaltracker
+  ▪️ Problem: app has invalid icons: failed to load applet: calling schema function for ctaltracker: Traceback (most recent call last):
+    ctaltracker/cta_l_tracker.star:79:40: in get_schema
+    ctaltracker/cta_l_tracker.star:60:13: in fetch_cta_stations
+      Error in fail: fail: CTA L Stops request failed with status %d 503
+  ▪️ Solution: try `pixlet community list-icons` for the full list of valid icons
+Error: one or more apps failed checks
+
+=== customstatus ===
+✖ apps/customstatus
+  ▪️ Problem: app failed to render: error rendering: error running script: Traceback (most recent call last):
+    customstatus/custom_status.star:37:25: in main
+      Error in decode: illegal base64 data at input byte 0
+  ▪️ Solution: try `pixlet render` and resolve any runtime issues
+Error: one or more apps failed checks
+
+=== ddayclock ===
+✖ apps/ddayclock
+  ▪️ Problem: app failed to render: error rendering: error running script: Traceback (most recent call last):
+    ddayclock/ddayclock.star:34:24: in main
+    ddayclock/ddayclock.star:125:77: in get_data
+      Error: list index 1 out of range [-1:0]
+  ▪️ Solution: try `pixlet render` and resolve any runtime issues
+Error: one or more apps failed checks
+
+=== detailedmetar ===
+✖ apps/detailedmetar
+  ▪️ Problem: app profiling failed: error running script: Traceback (most recent call last):
+    detailedmetar/detailedmetar.star:40:23: in main
+      Error in get: Get "https://aviationweather.gov/api/data/metar?format=json&ids=KORL&hours=2": context deadline exceeded
+  ▪️ Solution: try `pixlet profile` to debug performance issues
+Error: one or more apps failed checks
+
+=== edinburghbus ===
+✖ apps/edinburghbus
+  ▪️ Problem: app failed to render: error rendering: error running script: Traceback (most recent call last):
+    edinburghbus/edinburgh_bus.star:43:30: in main
+    edinburghbus/edinburgh_bus.star:115:13: in fetch_bus_info
+      Error in fail: fail: API request failed with status %d 404
+  ▪️ Solution: try `pixlet render` and resolve any runtime issues
+Error: one or more apps failed checks
+
+=== esbnyccolors ===
+✖ apps/esbnyccolors
+  ▪️ Problem: app failed to render: error rendering: error running script: Traceback (most recent call last):
+    esbnyccolors/esb_nyc_colors.star:70:33: in main
+    esbnyccolors/esb_nyc_colors.star:253:21: in render_vertically
+    esbnyccolors/esb_nyc_colors.star:149:16: in frame_budget
+      Error: module has no .max_duration_ms field or method
+  ▪️ Solution: try `pixlet render` and resolve any runtime issues
+Error: one or more apps failed checks
+
+=== espnfantasyfootball ===
+✖ apps/espnfantasyfootball
+  ▪️ Problem: app failed to render: error rendering: error running script: Traceback (most recent call last):
+    espnfantasyfootball/espn_fantasy_fb.star:44:32: in main
+    espnfantasyfootball/espn_fantasy_fb.star:300:34: in box_scores
+    espnfantasyfootball/espn_fantasy_fb.star:318:39: in get_team_data
+      Error: key "totalProjectedPointsLive" not in dict
+  ▪️ Solution: try `pixlet render` and resolve any runtime issues
+Error: one or more apps failed checks
+
+=== euromillions ===
+✖ apps/euromillions
+  ▪️ Problem: app failed to render: error rendering: error running script: Traceback (most recent call last):
+    euromillions/euromillions.star:74:40: in main
+    euromillions/euromillions.star:50:27: in fetch_latest_result
+      Error in read_all: parse error on line 1, column 15: bare " in non-quoted-field
+  ▪️ Solution: try `pixlet render` and resolve any runtime issues
+Error: one or more apps failed checks
+
+=== fbimostwanted ===
+✖ apps/fbimostwanted
+  ▪️ Problem: app failed to render: error rendering: error running script: Traceback (most recent call last):
+    fbimostwanted/fbimostwanted.star:109:27: in main
+      Error in get: Get "https://www.fbi.gov/wanted/topten/kashawn-nicola-roper/@@images/image/thumb": context deadline exceeded
+  ▪️ Solution: try `pixlet render` and resolve any runtime issues
+Error: one or more apps failed checks
+
+=== genconcountdown ===
+✖ apps/genconcountdown
+  ▪️ Problem: app failed to render: error rendering: error running script: Traceback (most recent call last):
+    genconcountdown/gen_con_countdown.star:32:25: in main
+      Error: unknown binary op: NoneType - time.time
+  ▪️ Solution: try `pixlet render` and resolve any runtime issues
+Error: one or more apps failed checks
+
+=== githubassignedissues ===
+✖ apps/githubassignedissues
+  ▪️ Problem: app failed to load: failed to load applet: calling schema function for githubassignedissues: Traceback (most recent call last):
+    githubassignedissues/github_assigned_issues.star:285:26: in get_schema
+      Error in OAuth2: unpacking arguments for OAuth2: OAuth2: unexpected keyword argument "token_endpoint"
+  ▪️ Solution: try `pixlet community load-app` and resolve any runtime issues
+Error: one or more apps failed checks
+
+=== guardiannews ===
+✖ apps/guardiannews
+  ▪️ Problem: app failed to render: error rendering: error running script: Traceback (most recent call last):
+    guardiannews/guardian_news.star:36:35: in main
+    guardiannews/guardian_news.star:149:16: in connectionError
+      Error: function connectionError missing 1 argument (config)
+  ▪️ Solution: try `pixlet render` and resolve any runtime issues
+Error: one or more apps failed checks
+
+=== jimothy ===
+✖ apps/jimothy
+  ▪️ Problem: app failed to render: error rendering: error running script: Traceback (most recent call last):
+    jimothy/jimothy.star:17:29: in main
+      Error in Image: unpacking arguments for Image: Image: for parameter "src": got bytes, want string
+  ▪️ Solution: try `pixlet render` and resolve any runtime issues
+Error: one or more apps failed checks
+
+=== lovelandwebcams ===
+✖ apps/lovelandwebcams
+  ▪️ Problem: app failed to render: error rendering: error running script: Traceback (most recent call last):
+    lovelandwebcams/loveland_webcams.star:58:41: in main
+      Error in Image: decoding image data: image: unknown format
+  ▪️ Solution: try `pixlet render` and resolve any runtime issues
+Error: one or more apps failed checks
+
+=== marex ===
+✖ apps/marex
+  ▪️ Problem: app failed to render: error rendering: error running script: Traceback (most recent call last):
+    marex/marex.star:25:30: in main
+    marex/marex.star:324:23: in get_tide_data
+      Error in get: Get "https://tabuamare.devtu.qzz.io/api/v2/tabua-mare/pb01/12/4": dial tcp: lookup tabuamare.devtu.qzz.io: no such host
+  ▪️ Solution: try `pixlet render` and resolve any runtime issues
+Error: one or more apps failed checks
+
+=== militaryranks ===
+✖ military_ranks.star
+  ▪️ Problem: app has lint warnings: linting failed with exit code: 4
+  ▪️ Solution: try `pixlet lint --fix apps/militaryranks/military_ranks.star`
+Error: one or more apps failed checks
+
+=== motogp ===
+✖ apps/motogp
+  ▪️ Problem: app failed to render: error rendering: error running script: Traceback (most recent call last):
+    motogp/motogp.star:57:22: in main
+    motogp/motogp.star:110:32: in display_current_standings
+    motogp/motogp.star:207:32: in fetch_standings
+      Error: key 2026 not in dict
+  ▪️ Solution: try `pixlet render` and resolve any runtime issues
+Error: one or more apps failed checks
+
+=== mtgscryone ===
+--- apps/mtgscryone/mtg_scry_one.star	2026-05-16 12:51:59
++++ /var/folders/32/539xn9y15y55dj9chf6r7kl40000gn/T/buildifier-tmp-2607569454	2026-12-04 12:23:41
+@@ -11,7 +11,7 @@
+ 
+ SCRYFALL_API = "https://api.scryfall.com/cards/random"
+ 
+-SCRYFALL_HEADER = { "Accept": "application/json", "User-Agent": "MtgScryOne/Application" }
++SCRYFALL_HEADER = {"Accept": "application/json", "User-Agent": "MtgScryOne/Application"}
+ 
+ DEFAULT_TTL_TIME = 1800
+ MARQUEE_DELAY = 10
+@@ -126,7 +126,7 @@
+         url = url + "?q="
+         url = url + "%20".join(queries)
+ 
+-    card_json = http.get(url, headers = SCRYFALL_HEADER,  ttl_seconds = int(config.get("time_frequency", "3600")))
++    card_json = http.get(url, headers = SCRYFALL_HEADER, ttl_seconds = int(config.get("time_frequency", "3600")))
+     return card_json.json()
+ 
+ def get_card_image(config, image_url):
+exit status 1
+✖ mtg_scry_one.star
+  ▪️ Problem: app is not formatted correctly: formatting returned non-zero exit status: 4
+  ▪️ Solution: try `pixlet format apps/mtgscryone/mtg_scry_one.star`
+✖ mtg_scry_one.star
+  ▪️ Problem: app has lint warnings: linting failed with exit code: 4
+  ▪️ Solution: try `pixlet lint --fix apps/mtgscryone/mtg_scry_one.star`
+Error: one or more apps failed checks
+
+=== nationallottery ===
+✖ apps/nationallottery
+  ▪️ Problem: app failed to render: error rendering: error running script: Traceback (most recent call last):
+    nationallottery/national_lottery.star:89:40: in main
+    nationallottery/national_lottery.star:66:27: in fetch_latest_result
+      Error in read_all: parse error on line 1, column 15: bare " in non-quoted-field
+  ▪️ Solution: try `pixlet render` and resolve any runtime issues
+Error: one or more apps failed checks
+
+=== nesclock ===
+--- apps/nesclock/nes_clock.star	2025-12-28 15:48:00
++++ /var/folders/32/539xn9y15y55dj9chf6r7kl40000gn/T/buildifier-tmp-3787973565	2026-12-04 12:24:13
+@@ -820,7 +820,6 @@
+         ],
+     )
+ 
+-
+ def sprite_get_frames(selected_game, level_number, time_box):
+     """Gets an array of sprite animation frames
+ 
+exit status 1
+✖ nes_clock.star
+  ▪️ Problem: app is not formatted correctly: formatting returned non-zero exit status: 4
+  ▪️ Solution: try `pixlet format apps/nesclock/nes_clock.star`
+✖ nes_clock.star
+  ▪️ Problem: app has lint warnings: linting failed with exit code: 4
+  ▪️ Solution: try `pixlet lint --fix apps/nesclock/nes_clock.star`
+Error: one or more apps failed checks
+
+=== noderunners ===
+✖ apps/noderunners
+  ▪️ Problem: app failed to render: error rendering: error running script: Traceback (most recent call last):
+    noderunners/noderunners.star:92:28: in main
+    noderunners/noderunners.star:17:24: in get_current_song
+      Error in get: Get "https://jukebox.lighting/jukebox/status.json?chat_id=-1001672416970": remote error: tls: internal error
+  ▪️ Solution: try `pixlet render` and resolve any runtime issues
+Error: one or more apps failed checks
+
+=== nrlladder ===
+✖ apps/nrlladder
+  ▪️ Problem: app failed to render: error rendering: error running script: Traceback (most recent call last):
+    nrlladder/nrl_ladder.star:54:50: in main
+    nrlladder/nrl_ladder.star:118:60: in get_screen
+      Error in Text: unpacking arguments for Text: Text: for parameter "content": got NoneType, want string
+  ▪️ Solution: try `pixlet render` and resolve any runtime issues
+Error: one or more apps failed checks
+
+=== olympicmedals ===
+✖ apps/olympicmedals
+  ▪️ Problem: app failed to render: error rendering: error running script: Traceback (most recent call last):
+    olympicmedals/olympicmedals.star:292:22: in main
+    olympicmedals/olympicmedals.star:238:19: in fetch_data
+      Error in get: Get "https://olympics.com/en/paris-2024/medals": stream error: stream ID 1; INTERNAL_ERROR; received from peer
+  ▪️ Solution: try `pixlet render` and resolve any runtime issues
+Error: one or more apps failed checks
+
+=== overwatch_meta ===
+--- apps/overwatch_meta/overwatch_meta.star	2026-10-02 10:45:16
++++ /var/folders/32/539xn9y15y55dj9chf6r7kl40000gn/T/buildifier-tmp-3803502528	2026-12-04 12:25:03
+@@ -221,6 +221,7 @@
+     # the values are not sorted... sort them.
+     def _sort_key(x):
+         return float(x[1])
++
+     sorted_rates = sorted(result_rates, key = _sort_key, reverse = True)
+ 
+     return sorted_rates
+exit status 1
+✖ overwatch_meta.star
+  ▪️ Problem: app is not formatted correctly: formatting returned non-zero exit status: 4
+  ▪️ Solution: try `pixlet format apps/overwatch_meta/overwatch_meta.star`
+✖ overwatch_meta.star
+  ▪️ Problem: app has lint warnings: linting failed with exit code: 4
+  ▪️ Solution: try `pixlet lint --fix apps/overwatch_meta/overwatch_meta.star`
+Error: one or more apps failed checks
+
+=== permtimeline ===
+✖ apps/permtimeline
+  ▪️ Problem: app failed to render: error rendering: error running script: Traceback (most recent call last):
+    permtimeline/perm_timeline.star:59:45: in main
+      Error: unhandled index operation NoneType[string]
+  ▪️ Solution: try `pixlet render` and resolve any runtime issues
+Error: one or more apps failed checks
+
+=== petitionsplease ===
+✖ apps/petitionsplease
+  ▪️ Problem: app failed to render: error rendering: error running script: Traceback (most recent call last):
+    petitionsplease/petitions_please.star:124:35: in main
+    petitionsplease/petitions_please.star:120:28: in fetch_open_petition
+    petitionsplease/petitions_please.star:35:25: in extract_petition
+      Error: unknown binary op: string + NoneType
+  ▪️ Solution: try `pixlet render` and resolve any runtime issues
+Error: one or more apps failed checks
+
+=== plexshowtime ===
+✖ plex_showtime.star
+  ▪️ Problem: app has lint warnings: linting failed with exit code: 4
+  ▪️ Solution: try `pixlet lint --fix apps/plexshowtime/plex_showtime.star`
+Error: one or more apps failed checks
+
+=== pool_chemistry ===
+✖ apps/pool_chemistry
+  ▪️ Problem: manifest didn't validate: app summaries need to be less than 32 characters
+  ▪️ Solution: try correcting the validation issue by updating your manifest
+Error: one or more apps failed checks
+
+=== positivequote ===
+✖ apps/positivequote
+  ▪️ Problem: app failed to render: error rendering: error running script: Traceback (most recent call last):
+    positivequote/positive_quote.star:15:34: in main
+    positivequote/positive_quote.star:50:24: in get_affirmation_image
+      Error in get: Get "https://random.imagecdn.app/v1/image?width=500&height=250&format=redirect": context deadline exceeded
+  ▪️ Solution: try `pixlet render` and resolve any runtime issues
+Error: one or more apps failed checks
+
+=== preciousmetals ===
+✖ apps/preciousmetals
+  ▪️ Problem: app failed to render: error rendering: error running script: Traceback (most recent call last):
+    preciousmetals/precious_metals.star:21:13: in main
+      Error in fail: fail: data-asg.goldprice.org/dbXRates/USD request failed with status %d 403
+  ▪️ Solution: try `pixlet render` and resolve any runtime issues
+Error: one or more apps failed checks
+
+=== pulsechain ===
+✖ apps/pulsechain
+  ▪️ Problem: app failed to render: error rendering: error running script: Traceback (most recent call last):
+    pulsechain/pulsechain.star:39:32: in main
+      Error in post: Post "https://error.thegraph.com/apierror.json": dial tcp: lookup error.thegraph.com: no such host
+  ▪️ Solution: try `pixlet render` and resolve any runtime issues
+Error: one or more apps failed checks
+
+=== randomrecipe ===
+✖ apps/randomrecipe
+  ▪️ Problem: app profiling failed: error running script: Traceback (most recent call last):
+    randomrecipe/random_recipe.star:92:119: in main
+      Error in len: len: value of type NoneType has no len
+  ▪️ Solution: try `pixlet profile` to debug performance issues
+Error: one or more apps failed checks
+
+=== rawmetar ===
+✖ apps/rawmetar
+  ▪️ Problem: app failed to render: error rendering: error running script: Traceback (most recent call last):
+    rawmetar/raw_metar.star:39:25: in main
+      Error: key 0 not in dict
+  ▪️ Solution: try `pixlet render` and resolve any runtime issues
+Error: one or more apps failed checks
+
+=== rules4life ===
+--- apps/rules4life/rules4life.star	2025-12-28 15:48:00
++++ /var/folders/32/539xn9y15y55dj9chf6r7kl40000gn/T/buildifier-tmp-2512879627	2026-12-04 12:26:03
+@@ -5,10 +5,10 @@
+ Author: Robert Ison
+ """
+ 
++load("random.star", "random")
+ load("render.star", "render")
+ load("schema.star", "schema")
+ load("time.star", "time")
+-load("random.star", "random")
+ 
+ DISPLAY_OPTIONS = [
+     schema.Option(value = "random", display = "Display Random Rule every time"),
+exit status 1
+✖ rules4life.star
+  ▪️ Problem: app is not formatted correctly: formatting returned non-zero exit status: 4
+  ▪️ Solution: try `pixlet format apps/rules4life/rules4life.star`
+✖ rules4life.star
+  ▪️ Problem: app has lint warnings: linting failed with exit code: 4
+  ▪️ Solution: try `pixlet lint --fix apps/rules4life/rules4life.star`
+Error: one or more apps failed checks
+
+=== sanflscores ===
+--- apps/sanflscores/sanfl_scores.star	2026-01-25 16:44:14
++++ /var/folders/32/539xn9y15y55dj9chf6r7kl40000gn/T/buildifier-tmp-785693341	2026-12-04 12:26:10
+@@ -64,7 +64,6 @@
+         MATCH_CACHE = 120
+     if now.month == 4 and now.day == 2:
+         MATCH_CACHE = 120
+-    
+ 
+     MatchData = get_cachable_data(MATCHES_URL, MATCH_CACHE)
+     MatchesJSON = json.decode(MatchData)
+exit status 1
+✖ sanfl_scores.star
+  ▪️ Problem: app is not formatted correctly: formatting returned non-zero exit status: 4
+  ▪️ Solution: try `pixlet format apps/sanflscores/sanfl_scores.star`
+✖ sanfl_scores.star
+  ▪️ Problem: app has lint warnings: linting failed with exit code: 4
+  ▪️ Solution: try `pixlet lint --fix apps/sanflscores/sanfl_scores.star`
+Error: one or more apps failed checks
+
+=== setforlife ===
+✖ apps/setforlife
+  ▪️ Problem: app failed to render: error rendering: error running script: Traceback (most recent call last):
+    setforlife/set_for_life.star:70:40: in main
+    setforlife/set_for_life.star:47:27: in fetch_latest_result
+      Error in read_all: parse error on line 1, column 15: bare " in non-quoted-field
+  ▪️ Solution: try `pixlet render` and resolve any runtime issues
+Error: one or more apps failed checks
+
+=== skicolorado ===
+✖ apps/skicolorado
+  ▪️ Problem: app failed to render: error rendering: error running script: Traceback (most recent call last):
+    skicolorado/skicolorado.star:221:44: in main
+    skicolorado/skicolorado.star:244:37: in build_screen
+    skicolorado/skicolorado.star:298:37: in build_weather_screen
+      Error in WrappedText: unpacking arguments for WrappedText: WrappedText: for parameter "content": got NoneType, want string
+  ▪️ Solution: try `pixlet render` and resolve any runtime issues
+Error: one or more apps failed checks
+
+=== sportsscores ===
+✖ sports_scores.star
+  ▪️ Problem: app has lint warnings: linting failed with exit code: 4
+  ▪️ Solution: try `pixlet lint --fix apps/sportsscores/sports_scores.star`
+Error: one or more apps failed checks
+
+=== stop_hitting_mets ===
+✖ apps/stop_hitting_mets
+  ▪️ Problem: app failed to render: error rendering: error running script: Traceback (most recent call last):
+    stop_hitting_mets/stop_hitting_mets.star:27:13: in main
+      Error in fail: fail: Can We Please Stop Hitting The Mets request failed with status %d 500
+  ▪️ Solution: try `pixlet render` and resolve any runtime issues
+Error: one or more apps failed checks
+
+=== swo ===
+✖ apps/swo
+  ▪️ Problem: app failed to render: error rendering: error running script: Traceback (most recent call last):
+    swo/swo.star:22:33: in main
+      Error in Image: decoding image data: image: unknown format
+  ▪️ Solution: try `pixlet render` and resolve any runtime issues
+Error: one or more apps failed checks
+
+=== tcatbusarrivals ===
+✖ apps/tcatbusarrivals
+  ▪️ Problem: app failed to render: error rendering: error running script: Traceback (most recent call last):
+    tcatbusarrivals/tcat_bus_arrivals.star:98:30: in main
+      Error in get: Get "https://transitime-api.goswift.ly:443/api/v1/key/81YENWXv/agency/tcat/command/routesDetails": stopped after 10 redirects
+  ▪️ Solution: try `pixlet render` and resolve any runtime issues
+Error: one or more apps failed checks
+
+=== thetracker ===
+✖ apps/thetracker
+  ▪️ Problem: app failed to render: error rendering: error running script: Traceback (most recent call last):
+    thetracker/the_tracker.star:129:24: in main
+      Error in get: Get "https://api.ilo.so/v2/counters/n1bmw0og/": dial tcp: lookup api.ilo.so: no such host
+  ▪️ Solution: try `pixlet render` and resolve any runtime issues
+Error: one or more apps failed checks
+
+=== thunderball ===
+✖ apps/thunderball
+  ▪️ Problem: app failed to render: error rendering: error running script: Traceback (most recent call last):
+    thunderball/thunderball.star:80:40: in main
+    thunderball/thunderball.star:57:27: in fetch_latest_result
+      Error in read_all: parse error on line 1, column 15: bare " in non-quoted-field
+  ▪️ Solution: try `pixlet render` and resolve any runtime issues
+Error: one or more apps failed checks
+
+=== yahoofinance ===
+✖ yahoofinance.star
+  ▪️ Problem: app has lint warnings: linting failed with exit code: 4
+  ▪️ Solution: try `pixlet lint --fix apps/yahoofinance/yahoofinance.star`
+Error: one or more apps failed checks
+
