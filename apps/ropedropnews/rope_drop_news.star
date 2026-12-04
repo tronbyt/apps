@@ -125,7 +125,7 @@ def main(config):
                 wait_text = "--"
                 wait_color = GRAY
             else:
-                wait_text = str(wait) + "m"
+                wait_text = str(int(wait)) + "m" if wait == int(wait) else str(wait) + "m"
                 if wait <= 15:
                     wait_color = GREEN
                 elif wait <= 45:
