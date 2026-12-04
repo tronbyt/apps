@@ -7,6 +7,8 @@ author: Steve Rybka
 recommendedInterval: 5
 fileName: the_tracker.star
 packageName: thetracker
+broken: true
+brokenReason: 'api.ilo.so: no such host'
 category: utilities
 tags:
   - sports

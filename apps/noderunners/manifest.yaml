@@ -6,6 +6,8 @@ desc: Shows the current song what is playing on Noderunners Radio.
 author: PMK (@pmk)
 fileName: noderunners.star
 packageName: noderunners
+broken: true
+brokenReason: jukebox.lighting status endpoint TLS/connection failure.
 category: entertainment
 tags:
   - music

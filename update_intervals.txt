@@ -4,17 +4,13 @@
 afl: 5
 aflladder: 5
 aflscores: 5
-bblcricket: 5
 cflscores: 5
-cricketworldcup: 5
 eplscores: 5
 espnfantasyfootball: 5
 f1results: 5
 footballtable: 5
 formula1: 5
-ilt20cricket: 5
 indycar: 5
-ipl: 5
 mlbdivstandings: 5
 mlbleaders: 5
 mlbmagicnumber: 5
@@ -22,7 +18,6 @@ mlbnextgames: 5
 mlbscores: 5
 mlbstandings: 5
 mlbwildcardrace: 5
-mlct20: 5
 mlsscores: 5
 motogp: 5
 nbascores: 5
@@ -45,8 +40,6 @@ nhlstandings: 5
 nrlladder: 5
 nrlscores: 5
 pgatour: 5
-pslcricket: 5
-sa20cricket: 5
 sailgp: 5
 sanflladder: 5
 sanflscores: 5
@@ -54,13 +47,10 @@ soccermens: 5
 soccersingle: 5
 soccertables: 5
 soccerwomens: 5
-t20blast: 5
-testcricket: 5
 uflscores: 5
 valorantstats: 5
 wbcscores: 5
 wnbascores: 5
-womenst20wc: 5
 xflscores: 5
 
 # Financial data (1 minute = 1 minute)
@@ -76,7 +66,6 @@ cpitracker: 1
 cryptotracker: 1
 digibyteprice: 1
 dolarblue: 1
-finazastocks: 1
 hashrate: 1
 indexticker: 1
 marketstack: 1
@@ -90,7 +79,6 @@ stockvalue: 1
 stonks: 1
 topcryptoprices: 1
 usdebtclock: 60
-usyieldcurve: 1
 
 # Weather and environmental (5 minutes = 5 minutes)
 accuweather: 5
@@ -122,8 +110,6 @@ rawmetar: 5
 sffogtoday: 5
 shippingforecast: 5
 sunrisesunset: 5
-surfforecast: 5
-surflive: 5
 tidalgraph: 5
 tidesandtemp: 5
 uv: 5
@@ -162,17 +148,13 @@ gvbyt: 5
 hvvdepartures: 5
 indego: 5
 indegostations: 5
-kielferry: 5
 la_metro: 5
 lametrostop: 5
 lirr: 5
 localtides: 5
 londonbusstop: 5
-madisonmetrobus: 5
-martamap: 5
 mbta: 5
 mbtanewtrains: 5
-mctstracker: 5
 melbournebuses: 5
 melbournetrains: 5
 melbournetrams: 5
@@ -277,7 +259,6 @@ tidbytapptrack: 60
 tidbytclocks: 60
 updownio: 5
 usgsearthquakes: 5
-vidiotscalendar: 60
 
 # Long-interval apps (60 minutes = 60 minutes or more)
 accidentfreedays: 240
@@ -351,7 +332,6 @@ campark: 5
 canvas: 5
 catfact: 5
 cbcrssfeed: 5
-cellartrackerrtd: 5
 cellularautomata: 5
 chchbins: 5
 checkiday: 5
@@ -384,7 +364,6 @@ datadogcharts: 5
 datadogmonitors: 5
 dateprogress: 5
 defcon: 5
-dense_time_temp: 5
 desknametag: 5
 destiny2stats: 5
 developerexcuse: 5
@@ -415,7 +394,6 @@ fairfaxconnector: 5
 fantasynamegen: 5
 farcasterfollows: 5
 fbw-flight-stats: 5
-fedexcup: 5
 fegbasprites: 5
 ffxiv_character: 5
 fido: 5
@@ -424,12 +402,10 @@ fineart: 5
 finevent: 5
 fireflies: 5
 fireworks: 5
-fishbyt: 5
 fitbitweight: 5
 fivesomewhere: 5
 flags: 5
 flalighthouses: 5
-flightoverhead: 5
 flightradarfeed: 5
 flightsnearby: 5
 flighttracker: 5
@@ -439,11 +415,9 @@ fortnitestore: 5
 fortnitewins: 5
 fpltracker: 5
 frcteamrank: 5
-fredscanneralert: 5
 frenchwotd: 5
 fridge: 5
 friendsquotes: 5
-g35: 5
 gapilotbuddy: 5
 garageclosed: 5
 garageclosing: 5
@@ -533,10 +507,8 @@ mantle: 5
 marioandyoshi: 5
 martini: 5
 marvelfacts: 5
-marveloftheday: 5
 mastodonfollows: 5
 mayacalendar: 5
-mayaglyphs: 5
 maze: 5
 maze_generators: 5
 mealviewer: 5
@@ -558,7 +530,6 @@ moviequotes: 5
 msteamsstatus: 5
 multicountdown: 5
 multipleimages: 5
-murphyusagas: 5
 nascarnextrace: 5
 natdex: 5
 nationalday: 5
@@ -594,8 +565,6 @@ obliquestrategies: 5
 octoprint: 5
 officestatus: 5
 ogsgamesviewer: 5
-ohhighwaysigns: 5
-olympic_medals: 5
 olympicmedals: 5
 onair: 5
 onepiecebdays: 5
@@ -603,7 +572,6 @@ onthisday: 5
 opmstatus: 5
 opnvaustria: 5
 ordermoments: 5
-ordertrends: 5
 oscarscustard: 5
 ouraring: 5
 outlookcalendar: 5
@@ -622,7 +590,6 @@ pihole: 5
 pinballmap: 5
 pixelgreet: 5
 planesoverhead: 5
-planetarium: 5
 plausibleanalytics: 5
 playdatesales: 5
 playingoncapital: 5
@@ -634,7 +601,6 @@ pokedexplus: 5
 poktstats: 5
 pomodoro: 1
 positivequote: 5
-powerball: 5
 powerwall: 5
 prayer_times: 5
 preciousmetals: 5
@@ -668,8 +634,6 @@ rocketleaguestats: 5
 roomba: 5
 rules4life: 5
 runescape: 5
-salestrends: 5
-sandiegotrolley: 5
 satoshiradio: 5
 schopenhauer: 5
 seinfeldquotes: 5
@@ -678,10 +642,6 @@ severewxalertsusa: 5
 shabbat: 5
 shopifyanimation: 5
 shopifychart: 5
-shopifymemories: 5
-shopifyneworder: 5
-shopifyorders: 5
-shopifysales: 5
 shouldideploy: 5
 shouldideploytoday: 5
 shuffleimages: 5
@@ -700,9 +660,6 @@ skordlesoftball: 5
 skordlevolleyball: 5
 skybyt: 5
 sleeperfantasyfootball: 5
-slippirank: 5
-slippistats: 5
-sliverpizza: 5
 smoothfm: 5
 snake: 5
 snake2: 5
@@ -790,8 +747,6 @@ ukpolling: 5
 unleashed: 5
 unsplash: 5
 upcoming_events: 5
-us_electoral_forecast: 5
-us_polling_average: 5
 usmortgagerates: 5
 valyrianglyphs: 5
 vatsimapp: 5
@@ -803,7 +758,6 @@ visualizercoffee: 5
 vitaloccupancy: 5
 wanikanireminder: 5
 wantedposter: 5
-warframecycles: 5
 washer: 5
 web3counter: 5
 weightgurus: 5
@@ -821,13 +775,10 @@ worldcapitals: 5
 wowcharacterstats: 5
 wowtoken: 5
 wqxr: 5
-wsonedevbytype: 5
 wsonedevices: 5
 wtatennis: 5
 xboxgamerscore: 5
-xboxplaydates: 5
 xscreensaver: 5
-xtrabyt: 5
 yahoofantasybaseball: 5
 yahoofantasyfootball: 5
 ynab: 5

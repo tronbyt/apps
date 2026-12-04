@@ -7,6 +7,8 @@ author: Ihor Burenko
 recommendedInterval: 5
 fileName: perm_timeline.star
 packageName: permtimeline
+broken: true
+brokenReason: PERM timeline data source returns incomplete data.
 category: utilities
 tags:
   - tracking

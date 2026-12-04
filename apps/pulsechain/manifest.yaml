@@ -6,6 +6,8 @@ desc: Display the price of PLS and PLSX. Choose between testnet and mainnet pric
 author: bretep
 fileName: pulsechain.star
 packageName: pulsechain
+broken: true
+brokenReason: 'error.thegraph.com: no such host'
 recommendedInterval: 5
 category: finance
 tags:

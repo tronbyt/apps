@@ -6,6 +6,8 @@ desc: Results for the most recent draw of the UK national lottery's Set For Life
 author: dinosaursrarr
 fileName: set_for_life.star
 packageName: setforlife
+broken: true
+brokenReason: Lottery results feed returns unparseable CSV.
 recommendedInterval: 5
 category: gaming
 tags:

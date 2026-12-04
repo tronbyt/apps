@@ -6,6 +6,8 @@ desc: Display random Craft NFT owned by a user.
 author: tavdog
 fileName: craftnft.star
 packageName: craftnft
+broken: true
+brokenReason: api.craft.network request timed out.
 recommendedInterval: 5
 category: entertainment
 tags:
