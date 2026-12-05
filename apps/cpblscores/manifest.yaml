@@ -6,6 +6,8 @@ desc: Display CPBL scores and schedule, require theSportDB API key .
 author: yuping917
 fileName: cpbl_scores.star
 packageName: cpblscores
+broken: true
+brokenReason: TheSportsDB free API key 3 is permanently disabled (403).
 supports64x64: true
 category: sports
 tags:
