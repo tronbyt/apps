@@ -43,12 +43,32 @@ ESPN's unofficial college football API:
   accepted here — the endpoint answers 400 whatever the span — and the events
   come back in no particular order, so the app picks the earliest kickoff
   still ahead of it rather than the first match in the list.
-- Team search: `.../college-football/teams?limit=1000`, fetched once a day and
-  filtered in the app
-
 The scoreboard only ever covers FBS, with or without `groups=80`. A smaller
 division team whose payload has no `nextEvent` therefore has no second source,
 and the app treats it as having no game scheduled.
+
+## Team list
+
+The search box filters `teams.json`, a bundled copy of ESPN's team list
+(`[id, name, abbreviation]` for all 763 teams, every division). It used to be
+fetched live from `.../college-football/teams?limit=1000`, but ESPN answers that
+request with **403 Forbidden** when it comes from a cloud host such as Railway,
+while the per-team schedule on the same host still works. The search box then
+came back empty on hosted servers even though it worked in `pixlet serve` at home.
+
+To refresh the list when ESPN adds or renames teams:
+
+```bash
+curl -s "http://site.api.espn.com/apis/site/v2/sports/football/college-football/teams?limit=1000" | python -c "
+import sys, json
+teams = [e['team'] for e in json.loads(sys.stdin.buffer.read())['sports'][0]['leagues'][0]['teams']]
+rows = sorted({(t['id'], t['displayName'], t.get('abbreviation', '')) for t in teams if t.get('id') and t.get('displayName')}, key=lambda r: r[1].lower())
+sys.stdout.buffer.write(('[\n' + ',\n'.join('  ' + json.dumps(list(r), ensure_ascii=False) for r in rows) + '\n]\n').encode('utf-8'))
+" > teams.json
+```
+
+It reads and writes raw bytes on purpose: decoding through the console's code page
+on Windows turns `San José State` into `San JosÃ© State`.
 
 ## Display layout
 

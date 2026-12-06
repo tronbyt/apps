@@ -9,15 +9,18 @@ load("encoding/json.star", "json")
 load("http.star", "http")
 load("render.star", "render")
 load("schema.star", "schema")
+load("teams.json", TEAMS_JSON = "file")
 load("time.star", "time")
 
 # ESPN API endpoint for college football
 ESPN_API_BASE = "http://site.api.espn.com/apis/site/v2/sports/football/college-football"
 
-# Every team ESPN knows about, for the team picker. One payload covers the
-# whole search, so it is fetched once and reused for the day.
-TEAMS_URL = "%s/teams?limit=1000" % ESPN_API_BASE
-TEAMS_TTL_SECONDS = 86400
+# Every team ESPN knows about, for the team picker, as [id, name, abbreviation]
+# rows. Bundled rather than fetched: ESPN answers its full team list with 403
+# Forbidden when the request comes from a cloud host (seen from Railway), even
+# though the per-team schedule on the same host still works. Regenerate it with
+# the command in the README when ESPN's list changes.
+TEAMS = json.decode(TEAMS_JSON.readall())
 
 # How long ESPN responses are reused before refetching
 API_TTL_SECONDS = 300
@@ -175,21 +178,6 @@ def search_teams(pattern):
     if len(pattern) < MIN_SEARCH_LENGTH:
         return []
 
-    response = http.get(TEAMS_URL, ttl_seconds = TEAMS_TTL_SECONDS)
-    if response.status_code != 200:
-        print("Error fetching team list: HTTP %d" % response.status_code)
-        return []
-
-    # Indexed rather than defaulted: a [{}] default only covers a missing
-    # key, so an empty list would still be indexed out of range.
-    sports = response.json().get("sports", [])
-    if len(sports) == 0:
-        return []
-
-    leagues = sports[0].get("leagues", [])
-    if len(leagues) == 0:
-        return []
-
     # ESPN lists every division, so a substring search alone buries the
     # obvious answer: "texas" matches East Texas Baptist as readily as the
     # Longhorns. Rank an abbreviation hit first, then names that start with
@@ -198,17 +186,11 @@ def search_teams(pattern):
     prefix = []
     contains = []
 
-    for entry in leagues[0].get("teams", []):
-        team = entry.get("team", {})
-        name = team.get("displayName", "")
-        team_id = team.get("id", "")
-        if not name or not team_id:
-            continue
-
+    for team_id, name, abbreviation in TEAMS:
         option = schema.Option(display = name, value = team_id)
         lowered = name.lower()
 
-        if team.get("abbreviation", "").lower() == pattern:
+        if abbreviation.lower() == pattern:
             exact.append(option)
         elif lowered.startswith(pattern):
             prefix.append(option)
