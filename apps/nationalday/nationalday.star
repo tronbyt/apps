@@ -98,7 +98,7 @@ def main(config):
     # matches the content shown below it
     date_str = now_unformatted.format(mode_cfg["fallback"])
     if rc == 0:
-        json_data = data.get("today") or []
+        json_data = clean_items(data.get("today") or [])
         metadata = data.get("metadata") or {}
         day_str = metadata.get("day") or ""
         if day_str != "":
@@ -179,6 +179,17 @@ def format_header_date(mode, day_str, fallback):
         return month_name[:3]
     else:  # day
         return "{} {}".format(month_name[:3], day_num)
+
+def clean_items(items):
+    # Feed items sometimes carry leading/trailing whitespace; render.WrappedText
+    # will not wrap a string with leading whitespace, so strip and drop blanks.
+    cleaned = []
+    for item in items:
+        if type(item) == "string":
+            item = item.strip()
+            if item != "":
+                cleaned.append(item)
+    return cleaned
 
 def fit_items(items):
     # Drop trailing items until the scroll fits SCROLL_BUDGET. When the list
