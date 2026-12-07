@@ -191,8 +191,8 @@ def fetch_hourly(lat, lng):
     resp = http.get(
         AIR_QUALITY_URL,
         params = {
-            "latitude": lat,
-            "longitude": lng,
+            "latitude": str(lat),
+            "longitude": str(lng),
             "hourly": "uv_index,uv_index_clear_sky",
             "timezone": "auto",
             "forecast_days": "2",
@@ -210,8 +210,8 @@ def fetch_sun(lat, lng):
     resp = http.get(
         FORECAST_URL,
         params = {
-            "latitude": lat,
-            "longitude": lng,
+            "latitude": str(lat),
+            "longitude": str(lng),
             "daily": "sunrise,sunset",
             "timezone": "auto",
             "forecast_days": "2",
