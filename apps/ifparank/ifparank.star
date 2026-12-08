@@ -59,7 +59,7 @@ def main(config):
                         cross_align = "center",
                         children = [
                             render.Text("IFPA", color = "#fc6203", font = "tb-8"),
-                            render.Text("#%s" % ifpa_rank, color = "#fc6203", font = "6x13"),
+                            render.Text("#%d" % int(ifpa_rank), color = "#fc6203", font = "6x13"),
                             render.Text(ifpa_initial, color = "#fc6203", font = "tb-8"),
                         ],
                     ),
@@ -76,7 +76,7 @@ def main(config):
                         cross_align = "center",
                         children = [
                             render.Text("IFPA", color = "#fc6203", font = "tb-8"),
-                            render.Text("#%s" % ifpa_rank, color = "#fc6203", font = "6x13"),
+                            render.Text("#%d" % int(ifpa_rank), color = "#fc6203", font = "6x13"),
                             render.Text(ifpa_initial, color = "#fc6203", font = "tb-8"),
                         ],
                     ),
