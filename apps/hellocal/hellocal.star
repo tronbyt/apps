@@ -117,7 +117,7 @@ def main(config):
     if not ical_url:
         return render_no_url()
 
-    alert_enabled = config.bool("alert_enabled", True)
+    alert_enabled = config.get("alert_enabled") != "false"
     alert_window_mins = int(config.get("alert_window") or "5")
 
     events = fetch_events(tz, ical_url, now)
@@ -202,13 +202,21 @@ def title_row(title, top = 14):
     )
 
 def render_event(event, now, alert_enabled, alert_window_mins):
-    date_str = format_date(event["start"])
     title = event["summary"]  # preserved exactly as in the calendar
 
     if event["all_day"]:
-        time_str = "All day"
+        time_str = "Today" if same_day(event["start"], now) else "Tomorrow"
+    elif event["start"] <= now and event["end"] > now:
+        time_str = "Now"
     else:
         time_str = format_time(event["start"])
+
+    # Show "Tomorrow" in the date row for any tomorrow look-ahead (timed or all-day).
+    showing_tomorrow = (
+        time_str == "Tomorrow" or
+        (not event["all_day"] and event["start"] > now and not same_day(event["start"], now))
+    )
+    date_str = "Tomorrow" if showing_tomorrow else format_date(event["start"])
 
     # Alert state: fire when we are within alert_window_mins of an upcoming event.
     alert = (
@@ -424,7 +432,6 @@ def render_no_events(tz):
             ]),
         ))
 
-        # Centre the block on taller panels (64x64).
     return render.Root(child = render.Box(width = canvas.width(), height = canvas.height(), child = render.Stack(children = kids)), delay = 150)
 
 # ---------------------------------------------------------------------------
@@ -566,6 +573,23 @@ def select_event(events, now):
     tomorrow = add_seconds(now, 24 * 60 * 60)
     tomorrow_timed = [e for e in timed if same_day(e["start"], tomorrow) and e["start"] > now]
     if len(tomorrow_timed) == 0:
+        # No timed events tomorrow — check all-day events.
+        # "New" all-day events starting tomorrow take priority; fall back to
+        # multi-day events that started today and continue through tomorrow.
+        tomorrow_ord = days_from_civil(tomorrow.year, tomorrow.month, tomorrow.day)
+        new_tomorrow = [e for e in events if e["all_day"] and same_day(e["start"], tomorrow)]
+        if len(new_tomorrow) > 0:
+            new_tomorrow = sorted(new_tomorrow, key = all_day_sort_key)
+            return new_tomorrow[(now.unix // 60) % len(new_tomorrow)]
+        continuing = [
+            e
+            for e in events
+            if e["all_day"] and same_day(e["start"], now) and
+               days_from_civil(e["end"].year, e["end"].month, e["end"].day) > tomorrow_ord
+        ]
+        if len(continuing) > 0:
+            continuing = sorted(continuing, key = all_day_sort_key)
+            return continuing[(now.unix // 60) % len(continuing)]
         return None
     min_start = tomorrow_timed[0]["start"]
     for e in tomorrow_timed[1:]:
@@ -847,14 +871,36 @@ def rrule_matches(freq, interval, bydays, bymonthdays, byday_ordinals, s_ord, sy
         return m == sm and monthday_match(bymonthdays, y, m, d) and (y - sy) % interval == 0
     return False
 
-def rrule_within_count(freq, interval, bydays, count, s_ord, d_ord):
-    if count < 0:
-        return True
+def count_occurrences_through(freq, interval, bydays, s_ord, target_ord, max_count):
+    # Count all RRULE occurrences from the series start through target_ord,
+    # ignoring EXDATE. Per RFC 5545, excluded dates still consume a COUNT slot,
+    # so COUNT must be enforced against the raw expansion, not the filtered output.
+    # Returns as soon as the tally exceeds max_count (early exit).
+    # Returns 0 for MONTHLY/YEARLY where positional counting is not implemented
+    # (COUNT remains unenforced for those frequencies, same as before).
+    if target_ord < s_ord:
+        return 0
     if freq == "DAILY":
-        return (d_ord - s_ord) // interval <= count - 1
-    if freq == "WEEKLY" and len(bydays) == 0:
-        return (d_ord - s_ord) // (7 * interval) <= count - 1
-    return True  # weekly+byday / monthly / yearly counts not enforced
+        return (target_ord - s_ord) // interval + 1
+    if freq == "WEEKLY":
+        if len(bydays) == 0:
+            return (target_ord - s_ord) // (7 * interval) + 1
+
+        # BYDAY: step through each qualifying week-period and count matching
+        # weekdays that fall between s_ord and target_ord.
+        mon_s = s_ord - weekday_mon0(s_ord)  # Monday of the series-start week
+        mon_t = target_ord - weekday_mon0(target_ord)
+        total_periods = (mon_t - mon_s) // (7 * interval)
+        n = 0
+        for p in range(total_periods + 1):
+            for wd in bydays:
+                cur_ord = mon_s + p * 7 * interval + wd
+                if cur_ord >= s_ord and cur_ord <= target_ord:
+                    n += 1
+                    if n > max_count:
+                        return n
+        return n
+    return 0  # MONTHLY/YEARLY: COUNT not enforced
 
 def expand_rrule(start, end, all_day, rrule_str, exdates, recurrence_id_overrides, tz, window):
     rr = parse_rrule(rrule_str)
@@ -905,7 +951,7 @@ def expand_rrule(start, end, all_day, rrule_str, exdates, recurrence_id_override
         occ_start = time.time(year = y, month = m, day = d, hour = shour, minute = smin, second = ssec, location = tz)
         if until != None and occ_start > until:
             continue
-        if not rrule_within_count(freq, interval, bydays, count, s_ord, d_ord):
+        if count >= 0 and count_occurrences_through(freq, interval, bydays, s_ord, d_ord, count) > count:
             continue
         if (y, m, d) in ex:
             continue
