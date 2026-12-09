@@ -1,0 +1,13 @@
+---
+id: battleship
+name: Battleship
+summary: Watch a game of Battleship
+desc: Watch a full game of Battleship play out on your display. Two fleets are placed one ship at a time, the computers trade shots, and each sunk ship explodes.
+author: Robert Ison
+fileName: battleship.star
+packageName: battleship
+category: gaming
+supports2x: true
+published: '2026-11-29T14:58:47Z'
+updated: '2026-11-29T15:31:23Z'
+tags: []
