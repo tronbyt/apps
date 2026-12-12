@@ -144,7 +144,6 @@ def main(config):
                 )),
             )
 
-
         # API feed is one round behind, so bumping by 1 to match the official F1 round number
         CurrentRound = str(int(CurrentRound) + 1)
 
