@@ -1,8 +1,19 @@
+import {
+  CONNECTION_MAX_AGE_MS,
+  TRONBYT_SERVER_STORAGE_KEY,
+  buildCommunityInstallUrl,
+  buildServerConnectionUrl,
+  connectionHelpDelay,
+  normalizeServerUrl,
+  parseStoredConnection,
+  serializeStoredConnection,
+  validateConnectionCallback
+} from './server-url.js';
 import { classifyReadmeImage, normalizeReadmeImageUrl } from './readme-images.js';
 
 // --- CONFIG ---
 // Use GitHub Pages structure for both local and production
-const isDetailsPage = window.location.pathname.includes('/details/');
+const isDetailsPage = window.location.pathname.includes('/details/') || window.location.pathname.includes('/install/');
 const isAuthorPage = window.location.pathname.includes('/authors/');
 const isNestedPage = isDetailsPage || isAuthorPage;
 const BASE_PATH = isNestedPage ? '../' : '';
@@ -14,6 +25,12 @@ const MD_FILES = ['README.md', 'readme.md', 'index.md'];
 const DEFAULT_SORT_ORDER = 'updated';
 const APP_BATCH_SIZE = 60;
 const SEARCH_DEBOUNCE_MS = 150;
+const PENDING_CONNECTION_STORAGE_KEY = 'tronbyt.apps.pendingConnection';
+// The app someone asked to add before a Tronbyt Server was verified; adding carries on once it is
+let pendingAddApp = null;
+// The one-off state of a Verify started in this tab: only that tab carries on to adding an app
+let ownConnectionState = null;
+let currentDetailApp = null;
 const VIEWER_STATE_PARAMS = ['q', 'category', 'display', 'sort', 'tag', 'hideBroken', 'count', 'scroll'];
 let appListObserver = null;
 
@@ -67,7 +84,7 @@ export function tidyPageAddress() {
   const url = new URL(window.location.href);
   const viewerState = currentViewerState().toString();
   VIEWER_STATE_PARAMS.forEach(name => url.searchParams.delete(name));
-  url.pathname = url.pathname.replace(/\.html$/, '');
+  url.pathname = url.pathname.replace(/\.html$/, '').replace(/\/open\/([^/]+)$/, '/details/$1');
   if (url.href !== window.location.href || viewerState !== (window.history.state?.viewerState || '')) {
     window.history.replaceState({ ...(window.history.state || {}), viewerState }, '', url);
   }
@@ -80,6 +97,67 @@ export function shareablePageUrl(href = window.location.href) {
   url.hash = '';
   url.pathname = url.pathname.replace(/\.html$/, '');
   return url.href;
+}
+
+// The app's install link (install/<app>), from its details page address: it carries on to installing the app on the
+// visitor's own Tronbyt Server, or asks for the server first
+export function installLinkUrl(href = window.location.href) {
+  const url = new URL(shareablePageUrl(href));
+  url.pathname = url.pathname.replace(/\/(details|install)\/([^/]+)$/, '/install/$2');
+  return url.href;
+}
+
+// Add to Tronbyt on an app's page, with a ▾ that opens "Copy install link" (the share sheet on phones and tablets)
+function createAddToTronbytSplitButton(app, isBroken) {
+  const addButton = createAddToTronbytButton(app, isBroken);
+  if (isBroken) return addButton;
+
+  const group = document.createElement('div');
+  group.className = 'btn-group add-to-tronbyt-group';
+
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'btn btn-success dropdown-toggle dropdown-toggle-split add-to-tronbyt-more';
+  toggle.dataset.bsToggle = 'dropdown';
+  toggle.setAttribute('aria-expanded', 'false');
+  toggle.title = 'More options: copy install link';
+  const hiddenLabel = document.createElement('span');
+  hiddenLabel.className = 'visually-hidden';
+  hiddenLabel.textContent = 'More Add to Tronbyt options';
+  toggle.appendChild(hiddenLabel);
+
+  const useShareSheet = Boolean(navigator.share) && window.matchMedia('(pointer: coarse)').matches;
+  const menu = document.createElement('ul');
+  menu.className = 'dropdown-menu dropdown-menu-dark dropdown-menu-end add-to-tronbyt-menu';
+  const item = document.createElement('li');
+  const linkButton = document.createElement('button');
+  linkButton.type = 'button';
+  linkButton.className = 'dropdown-item install-link-item';
+  linkButton.title = 'A link that opens this app on anyone\'s own Tronbyt server, ready to install';
+  setButtonContent(linkButton, '🔗', useShareSheet ? 'Share install link' : 'Copy install link');
+  linkButton.addEventListener('click', async () => {
+    const url = installLinkUrl();
+    if (useShareSheet) {
+      try {
+        await navigator.share({ title: `Install ${app.displayName || app.name} on your Tronbyt`, url });
+      } catch {
+        // Cancelled
+      }
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setButtonContent(addButton, '✓', 'Install link copied');
+      setTimeout(() => setButtonContent(addButton, '+', 'Add to Tronbyt'), 2000);
+    } catch {
+      window.prompt('Copy this install link:', url);
+    }
+  });
+  item.appendChild(linkButton);
+  menu.appendChild(item);
+
+  group.append(addButton, toggle, menu);
+  return group;
 }
 
 // Share goes on the same row as the Back to Apps button at the top of the page, on the right
@@ -138,6 +216,407 @@ export function restoreViewerScroll(scrollY) {
 // --- CACHE MANAGEMENT ---
 // Simple in-memory cache to avoid redundant network requests
 // Data persists only for this page lifetime; each page load revalidates it.
+function getSavedTronbytConnection() {
+  try {
+    return parseStoredConnection(localStorage.getItem(TRONBYT_SERVER_STORAGE_KEY));
+  } catch {
+    return null;
+  }
+}
+
+function getSavedTronbytServer() {
+  return getSavedTronbytConnection()?.serverUrl || null;
+}
+
+function setSavedTronbytServer(serverUrl) {
+  localStorage.setItem(TRONBYT_SERVER_STORAGE_KEY, serializeStoredConnection(serverUrl));
+}
+
+function clearSavedTronbytServer() {
+  localStorage.removeItem(TRONBYT_SERVER_STORAGE_KEY);
+}
+
+function getPendingConnection() {
+  try {
+    const value = localStorage.getItem(PENDING_CONNECTION_STORAGE_KEY);
+    return value ? JSON.parse(value) : null;
+  } catch {
+    return null;
+  }
+}
+
+function clearPendingConnection() {
+  localStorage.removeItem(PENDING_CONNECTION_STORAGE_KEY);
+}
+
+function tronbytInstallUrl(app) {
+  const serverUrl = getSavedTronbytServer();
+  return serverUrl ? buildCommunityInstallUrl(serverUrl, app.name, app.updated) : null;
+}
+
+// Without a verified server, ask for one first; adding carries on in this tab once it's verified
+function askForTronbytServer(app) {
+  pendingAddApp = app;
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('tronbyt-server-modal')).show();
+}
+
+function openTronbytInstall(app) {
+  const installUrl = tronbytInstallUrl(app);
+  if (!installUrl) {
+    askForTronbytServer(app);
+    return;
+  }
+
+  window.open(installUrl, '_blank', 'noopener');
+}
+
+// From an "Add to my Tronbyt" link (install/<app> sends people without a saved server here with ?add=1)
+function addToTronbytFromLink(app) {
+  const url = new URL(window.location.href);
+  url.searchParams.delete('add');
+  window.history.replaceState(window.history.state, '', url);
+
+  const installUrl = tronbytInstallUrl(app);
+  if (installUrl) {
+    showOpeningOnTronbyt(app, installUrl);
+  } else {
+    askForTronbytServer(app);
+  }
+}
+
+// Show the app's page for a moment, then carry on to the server (Back returns here)
+function showOpeningOnTronbyt(app, installUrl) {
+  const notice = document.createElement('div');
+  notice.className = 'alert alert-info opening-on-tronbyt';
+  notice.setAttribute('role', 'status');
+  const text = document.createElement('span');
+  text.textContent = `Opening ${app.displayName || app.name} on your Tronbyt (${new URL(installUrl).host})…`;
+  const stay = document.createElement('button');
+  stay.type = 'button';
+  stay.className = 'btn btn-link btn-sm';
+  stay.textContent = 'Stay here';
+  notice.append(text, stay);
+  document.getElementById('app-content')?.prepend(notice);
+
+  const timer = window.setTimeout(() => window.location.assign(installUrl), 1500);
+  stay.addEventListener('click', () => {
+    window.clearTimeout(timer);
+    notice.remove();
+  });
+}
+
+function setButtonContent(button, icon, label) {
+  const iconElement = document.createElement('span');
+  iconElement.className = 'button-icon';
+  if (icon === '+') iconElement.classList.add('button-icon-text');
+  iconElement.setAttribute('aria-hidden', 'true');
+  iconElement.textContent = icon;
+
+  const labelElement = document.createElement('span');
+  labelElement.textContent = label;
+  button.replaceChildren(iconElement, labelElement);
+}
+
+function setupResponsiveViewerTitle() {
+  const header = document.querySelector('.viewer-header');
+  const title = header?.querySelector('.main-title');
+  const serverButton = header?.querySelector('.server-settings-button');
+  if (!header || !title || !serverButton || !title.querySelector('.title-full')) return;
+
+  const titleMeasurer = title.cloneNode(true);
+  titleMeasurer.classList.add('title-measure');
+  titleMeasurer.setAttribute('aria-hidden', 'true');
+  header.appendChild(titleMeasurer);
+
+  const updateTitle = () => {
+    const styles = window.getComputedStyle(header);
+    const gap = parseFloat(styles.columnGap || styles.gap) || 0;
+    const fullTitleWidth = titleMeasurer.getBoundingClientRect().width;
+    // The server button shrinks (a long address is cut short with "…"), so use its full width, but no more than
+    // 16rem: the full title is kept while the button still gets that much room.
+    const label = serverButton.querySelector('#tronbyt-settings-label');
+    const fullButtonWidth = serverButton.getBoundingClientRect().width +
+      (label ? label.scrollWidth - label.clientWidth : 0);
+    const rem = parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16;
+    const serverButtonWidth = Math.min(fullButtonWidth, 16 * rem);
+    const needsShortTitle = fullTitleWidth + serverButtonWidth + gap > header.clientWidth;
+    header.classList.toggle('use-short-title', needsShortTitle);
+  };
+
+  const resizeObserver = new ResizeObserver(updateTitle);
+  resizeObserver.observe(header);
+  resizeObserver.observe(serverButton);
+
+  const serverLabel = serverButton.querySelector('#tronbyt-settings-label');
+  if (serverLabel) {
+    new MutationObserver(updateTitle).observe(serverLabel, {
+      childList: true,
+      characterData: true,
+      subtree: true
+    });
+  }
+
+  document.fonts?.ready?.then(updateTitle);
+  updateTitle();
+}
+
+function createAddToTronbytButton(app, isBroken) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'btn btn-success add-to-tronbyt-button tronbyt-install-action';
+  setButtonContent(button, '+', 'Add to Tronbyt');
+  button.disabled = isBroken;
+  if (isBroken) {
+    button.title = 'This app is currently marked as broken';
+  } else {
+    button.addEventListener('click', () => openTronbytInstall(app));
+  }
+  return button;
+}
+
+function createConnectionState() {
+  const bytes = crypto.getRandomValues(new Uint8Array(18));
+  return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+// Selecting Verify again for the same address reopens the server with the same one-time code, so a tab that's
+// already open still works; a new address (or an expired check) starts a new one.
+function beginTronbytConnection(serverUrl) {
+  let pending = getPendingConnection();
+  const reusable = pending && pending.serverUrl === serverUrl &&
+    typeof pending.createdAt === 'number' && Date.now() - pending.createdAt <= CONNECTION_MAX_AGE_MS;
+  if (!reusable) {
+    pending = {
+      state: createConnectionState(),
+      serverUrl,
+      returnPath: `${window.location.pathname}${window.location.search}${window.location.hash}`,
+      createdAt: Date.now()
+    };
+    localStorage.setItem(PENDING_CONNECTION_STORAGE_KEY, JSON.stringify(pending));
+  }
+
+  window.open(buildServerConnectionUrl(serverUrl, pending.state), '_blank', 'noopener');
+  return pending;
+}
+
+function consumeTronbytConnectionCallback() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('tronbyt_connection') !== 'confirmed') return null;
+
+  const pending = getPendingConnection();
+  const returnedState = params.get('state');
+  const validation = validateConnectionCallback(pending, returnedState);
+
+  if (!validation.valid) {
+    if (validation.clearPending) clearPendingConnection();
+    return { error: 'This connection confirmation is invalid or has expired. Please select Continue again.' };
+  }
+
+  setSavedTronbytServer(pending.serverUrl);
+  clearPendingConnection();
+
+  const returnUrl = new URL(pending.returnPath || '/', window.location.origin);
+  if (returnUrl.origin !== window.location.origin) {
+    returnUrl.pathname = '/';
+    returnUrl.search = '';
+    returnUrl.hash = '';
+  }
+  return { returnUrl: returnUrl.href };
+}
+
+function showConnectionComplete(returnUrl) {
+  const main = document.createElement('main');
+  main.className = 'connection-complete';
+
+  const card = document.createElement('section');
+  card.className = 'connection-complete-card';
+
+  const heading = document.createElement('h1');
+  heading.textContent = 'Tronbyt Server verified';
+
+  const message = document.createElement('p');
+  message.textContent = 'Your Tronbyt Server has been verified. You can now return to the Tronbyt App Viewer website.';
+
+  const link = document.createElement('a');
+  link.className = 'btn btn-success';
+  link.href = returnUrl;
+  link.textContent = 'Return to App Viewer';
+
+  card.append(heading, message, link);
+  main.append(card);
+  document.body.replaceChildren(main);
+}
+
+function setupTronbytServerSettings() {
+  const modalElement = document.getElementById('tronbyt-server-modal');
+  const form = document.getElementById('tronbyt-server-form');
+  if (!modalElement || !form) return;
+
+  const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+  const input = document.getElementById('tronbyt-server-url');
+  const error = document.getElementById('tronbyt-server-error');
+  const clearButton = document.getElementById('clear-tronbyt-server');
+  const openButton = document.getElementById('open-tronbyt-server');
+  const settingsLabel = document.getElementById('tronbyt-settings-label');
+  const settingsButton = document.querySelector('.server-settings-button');
+  const troubleshooting = document.getElementById('connection-troubleshooting');
+  let troubleshootingTimer = null;
+  let waiting = false;
+
+  const requiredElements = [
+    input,
+    error,
+    clearButton,
+    openButton,
+    settingsLabel,
+    troubleshooting
+  ];
+  if (requiredElements.some(element => !element)) {
+    console.warn('Tronbyt Server settings are unavailable because the page markup is incomplete.');
+    return;
+  }
+
+  function resetConnectionProgress() {
+    if (troubleshootingTimer) window.clearTimeout(troubleshootingTimer);
+    troubleshootingTimer = null;
+    troubleshooting.hidden = true;
+    waiting = false;
+  }
+
+  function showPendingConnection(pending) {
+    resetConnectionProgress();
+    waiting = true;
+    error.className = 'connection-status-pending';
+    error.textContent = 'Waiting for your server. Sign in on the new tab if asked, and it comes straight back here. Closed the tab? Select Continue again.';
+
+    troubleshootingTimer = window.setTimeout(() => {
+      troubleshooting.hidden = false;
+      troubleshootingTimer = null;
+    }, connectionHelpDelay(pending.createdAt));
+  }
+
+  // Coming back to this tab with no confirmation usually means the server didn't return here (for example, an older
+  // server that shows its home page after sign-in), so explain at once rather than after the delay. A short wait lets
+  // a confirmation that is just arriving close the dialog first.
+  // Listen for both: a new tab hides this one; a new window (or a phone switching apps) may only take the focus.
+  function explainIfStillWaiting() {
+    if (document.visibilityState !== 'visible' || !waiting) return;
+    window.setTimeout(() => {
+      if (waiting && getPendingConnection()) {
+        if (troubleshootingTimer) window.clearTimeout(troubleshootingTimer);
+        troubleshootingTimer = null;
+        troubleshooting.hidden = false;
+      }
+    }, 750);
+  }
+  document.addEventListener('visibilitychange', explainIfStillWaiting);
+  window.addEventListener('focus', explainIfStillWaiting);
+
+  function refreshSettings() {
+    const saved = getSavedTronbytServer();
+    // App cards on the home page show Add to Tronbyt only once a server is verified (app pages always show it)
+    document.documentElement.classList.toggle('has-tronbyt-server', Boolean(saved));
+    const pending = getPendingConnection();
+    input.value = pending?.serverUrl || saved || '';
+    openButton.hidden = !saved;
+    if (saved) {
+      openButton.href = saved;
+      const serverHost = new URL(saved).host;
+      settingsLabel.textContent = serverHost;
+      settingsButton?.setAttribute('aria-label', `Verified Tronbyt Server: ${serverHost}`);
+      settingsButton?.setAttribute('title', `Verified Tronbyt Server: ${serverHost}`);
+      settingsButton?.classList.add('connected');
+    } else {
+      openButton.removeAttribute('href');
+      settingsLabel.textContent = 'Add Tronbyt Server';
+      settingsButton?.setAttribute('aria-label', 'Add Tronbyt Server');
+      settingsButton?.setAttribute('title', 'Add Tronbyt Server');
+      settingsButton?.classList.remove('connected');
+    }
+  }
+
+  // Opened to add an app (from an install link, or Add to Tronbyt with no server saved yet): the same dialog, with
+  // only the first line saying why it's asking
+  const intro = modalElement.querySelector('.server-intro');
+  const defaultIntro = intro?.textContent;
+
+  function showAddingCopy(app) {
+    const name = app ? app.displayName || app.name : null;
+    if (intro) {
+      intro.textContent = name
+        ? `To add ${name}, first add your Tronbyt Server. You only need to do this once in this browser.`
+        : defaultIntro;
+    }
+  }
+
+  modalElement.addEventListener('show.bs.modal', () => {
+    showAddingCopy(pendingAddApp);
+    error.textContent = '';
+    error.className = '';
+    resetConnectionProgress();
+    refreshSettings();
+
+    const pending = getPendingConnection();
+    if (pending && typeof pending.createdAt === 'number' &&
+        Date.now() - pending.createdAt <= CONNECTION_MAX_AGE_MS) {
+      showPendingConnection(pending);
+    } else if (pending) {
+      clearPendingConnection();
+    }
+  });
+
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    try {
+      const normalized = normalizeServerUrl(input.value);
+      input.value = normalized;
+      const pending = beginTronbytConnection(normalized);
+      ownConnectionState = pending.state;
+      showPendingConnection(pending);
+    } catch (validationError) {
+      resetConnectionProgress();
+      error.className = 'connection-status-error';
+      error.textContent = validationError.message;
+    }
+  });
+
+  clearButton.addEventListener('click', () => {
+    clearSavedTronbytServer();
+    clearPendingConnection();
+    resetConnectionProgress();
+    error.textContent = '';
+    error.className = '';
+    refreshSettings();
+  });
+
+  window.addEventListener('storage', event => {
+    if (event.key !== TRONBYT_SERVER_STORAGE_KEY || !event.newValue) return;
+    resetConnectionProgress();
+    refreshSettings();
+    modal.hide();
+    // Carry on to adding an app only in the tab that asked for it and started this Verify
+    const installUrl = pendingAddApp && ownConnectionState && tronbytInstallUrl(pendingAddApp);
+    pendingAddApp = null;
+    ownConnectionState = null;
+    if (installUrl) window.location.assign(installUrl);
+  });
+
+  // The header button only manages the server: it never carries on to adding an app
+  settingsButton?.addEventListener('click', () => {
+    pendingAddApp = null;
+  });
+
+  modalElement.addEventListener('hidden.bs.modal', () => {
+    if (!getPendingConnection()) pendingAddApp = null;
+  });
+
+  refreshSettings();
+}
+
+// --- CACHE MANAGEMENT ---
+// Simple in-memory cache to avoid redundant network requests
+// Data persists for the duration of the browser session
+
 const appCache = {
   appsList: null,
   brokenApps: null,
@@ -403,11 +882,15 @@ function renderAppsList(
     // Create button - all apps should have details from manifest
     const button = document.createElement('a');
     button.href = detailUrl;
-    button.className = 'btn btn-primary mt-auto';
-    button.textContent = '📄 View Details';
+    button.className = 'btn btn-primary';
+    setButtonContent(button, '📄', 'View Details');
     button.addEventListener('click', rememberViewerScroll);
 
-    cardBody.appendChild(button);
+    const actions = document.createElement('div');
+    actions.className = 'card-actions mt-auto d-grid gap-2';
+    actions.appendChild(button);
+    actions.appendChild(createAddToTronbytButton(app, isBroken));
+    cardBody.appendChild(actions);
 
     // Assemble the card
     cardDiv.appendChild(imageContainer);
@@ -751,6 +1234,7 @@ async function renderAppDetail() {
   // Get app data and check if app is broken
   const apps = await fetchAppsList();
   const app = apps.find(a => a.name === appName);
+  currentDetailApp = app || null;
 
   if (!app) {
     const notFoundAlert = document.createElement('div');
@@ -1132,6 +1616,7 @@ async function renderAppDetail() {
   }
 
   reportContainer.appendChild(backButton);
+  rightActions.appendChild(createAddToTronbytSplitButton(app, isBroken));
   rightActions.appendChild(reportControl);
   if (sourceLink) rightActions.appendChild(sourceLink);
   reportContainer.appendChild(rightActions);
@@ -1394,6 +1879,20 @@ function createFilterSelect(id, label, options, selected) {
 
 // --- INIT ---
 document.addEventListener('DOMContentLoaded', async () => {
+  const connectionResult = consumeTronbytConnectionCallback();
+  if (connectionResult?.returnUrl) {
+    window.close();
+    window.setTimeout(() => showConnectionComplete(connectionResult.returnUrl), 150);
+    return;
+  }
+  setupTronbytServerSettings();
+  setupResponsiveViewerTitle();
+  if (connectionResult?.error) {
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('tronbyt-server-modal')).show();
+    const error = document.getElementById('tronbyt-server-error');
+    error.className = 'connection-status-error';
+    error.textContent = connectionResult.error;
+  }
   if (document.getElementById('author-content')) {
     // Author profile page
     tidyPageAddress();
@@ -1406,9 +1905,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     setupDotMatrixToggle();
   } else if (document.getElementById('app-content')) {
     // App detail page
+    const addRequested = new URLSearchParams(window.location.search).get('add') === '1' ||
+      Boolean(document.querySelector('meta[name="tronbyt-install"]'));
     tidyPageAddress();
     setupDotMatrixToggle();
     await renderAppDetail();
+    if (addRequested && currentDetailApp && !isAppBroken(currentDetailApp, appCache.brokenApps || [])) {
+      addToTronbytFromLink(currentDetailApp);
+    }
   }
   renderSiteFooter();
 });

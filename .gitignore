@@ -35,6 +35,7 @@ app-viewer/apps.json
 .claude/settings.local.json
 /app-viewer/details/
 /app-viewer/authors/
+/app-viewer/install/
 /app-viewer/cards/
 /app-viewer/sitemap.xml
 /app-viewer/robots.txt
