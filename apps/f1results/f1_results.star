@@ -123,6 +123,27 @@ def main(config):
 
     # if no Session defined show the next race details
     if Session == "":
+        # Season over / no upcoming race found
+        if CurrentRound == "":
+            return render.Root(
+                child = render.Box(width = canvas.width(), height = canvas.height(), child = render.Column(
+                    main_align = "start",
+                    cross_align = "start",
+                    children = [
+                        render.Box(width = 64, height = 7, color = "#e10600", child = render.Text(content = "FORMULA 1", color = "#FFF", font = mainFont)),
+                        render.Box(width = 64, height = 8, color = "#000", child = render.Text(content = "Season over", color = "#FFF", font = mainFont)),
+                        render.Box(
+                            width = 64,
+                            height = 8,
+                            child = render.Marquee(
+                                width = 64,
+                                child = render.Text(content = "See you in " + str(int(Year) + 1), color = "#FFF", font = mainFont),
+                            ),
+                        ),
+                    ],
+                )),
+            )
+
         # API feed is one round behind, so bumping by 1 to match the official F1 round number
         CurrentRound = str(int(CurrentRound) + 1)
 
