@@ -78,6 +78,18 @@ SAMPLE_DATA = """
 }
 """
 
+# Audible alert presets. The value is a comma-separated list of
+# "minutes before the pass starts" thresholds.
+ALERT_OPTIONS = [
+    schema.Option(value = "off", display = "Off (no sound)"),
+    schema.Option(value = "5", display = "Once: 5 min before"),
+    schema.Option(value = "15,5", display = "Twice: 15 and 5 min before"),
+    schema.Option(
+        value = "60,15,5",
+        display = "Three times: 60, 15 and 5 min before",
+    ),
+]
+
 def display_font():
     return "terminus-16" if canvas.is2x() else "5x8"
 
@@ -356,6 +368,34 @@ def pass_details(sighting, current_time):
         brightness,
     )
 
+def alert_sound_id(start, current_time, alert_setting):
+    """Returns a sound_id when the pass is inside an alert threshold.
+
+    The ID includes the pass start and the smallest threshold currently
+    entered, so each threshold beeps at most once per pass.
+    """
+    if alert_setting == "off" or not alert_setting:
+        return None
+
+    seconds_until = start - current_time
+
+    if seconds_until <= 0:
+        return None
+
+    hit = None
+
+    for t in alert_setting.split(","):
+        minutes = int(t)
+
+        if seconds_until <= minutes * 60:
+            if hit == None or minutes < hit:
+                hit = minutes
+
+    if hit == None:
+        return None
+
+    return "iss-pass-{}-{}m".format(start, hit)
+
 def display_status(message, scroll_speed = 45):
     font = display_font()
 
@@ -385,8 +425,16 @@ def display_status(message, scroll_speed = 45):
 def main(config):
     scroll_speed = int(config.get("scroll", "45"))
 
+    alert_setting = config.get("alert_setting", "off")
+
     if config.bool("instructions", False):
-        return display_instructions(scroll_speed)
+        test_sound_id = None
+        if alert_setting != "off":
+            # New ID at most once a minute, so rotations don't spam beeps.
+            test_sound_id = "iss-instructions-test-{}".format(
+                time.now().unix // 60,
+            )
+        return display_instructions(scroll_speed, test_sound_id)
 
     location = json.decode(config.get("location", DEFAULT_LOCATION))
     current_time = time.now().unix
@@ -403,6 +451,7 @@ def main(config):
     )
     minimum_elevation = int(config.get("minimum_elevation", "5"))
     hide_when_empty = config.bool("hide_when_empty", False)
+    alert_setting = config.get("alert_setting", "off")
 
     is_sample_data = not api_key
 
@@ -482,10 +531,9 @@ def main(config):
         "America/New_York"
     )
 
-    event_start = local_timestamp(
-        sighting["startUTC"],
-        timezone,
-    )
+    start = int(sighting["startUTC"])
+
+    event_start = local_timestamp(start, timezone)
 
     time_text = pass_time_label(
         sighting,
@@ -506,6 +554,12 @@ def main(config):
         time_text = "Sample: " + time_text
         details_text = "Sample only, not a real prediction | " + details_text
 
+    # Sample data shifts its start time on every render, which would
+    # produce a new sound_id (and a beep) each time, so skip it.
+    sound_id = None
+    if not is_sample_data:
+        sound_id = alert_sound_id(start, current_time, alert_setting)
+
     locality = (
         location.get("locality") or
         location.get("description") or
@@ -518,9 +572,10 @@ def main(config):
         date_text,
         details_text,
         scroll_speed,
+        sound_id,
     )
 
-def display_instructions(scroll_speed = 45):
+def display_instructions(scroll_speed = 45, sound_id = None):
     font = display_font()
     char_width = character_width()
 
@@ -559,10 +614,17 @@ def display_instructions(scroll_speed = 45):
             len(text) * char_width - canvas.width() // 4,
         )
 
+    root_args = {
+        "delay": scroll_speed,
+        "show_full_animation": True,
+    }
+
+    if sound_id:
+        root_args["sound_id"] = sound_id
+
     return render.Root(
-        delay = scroll_speed,
-        show_full_animation = True,
         child = render.Column(children = children),
+        **root_args
     )
 
 def get_iss_animation():
@@ -598,13 +660,27 @@ def get_iss_animation():
         ],
     )
 
-def get_display(location, row1, row2, row3, scroll_speed = 45):
+def get_display(
+        location,
+        row1,
+        row2,
+        row3,
+        scroll_speed = 45,
+        sound_id = None):
     font = display_font()
     text_width = canvas.width() - ISS_IMAGE_WIDTH
 
+    # Only pass sound_id when set, so runtimes without sound support
+    # are unaffected unless the user enables alerts.
+    root_args = {
+        "show_full_animation": True,
+        "delay": scroll_speed,
+    }
+
+    if sound_id:
+        root_args["sound_id"] = sound_id
+
     return render.Root(
-        show_full_animation = True,
-        delay = scroll_speed,
         child = render.Column(
             children = [
                 render.Row(
@@ -644,6 +720,7 @@ def get_display(location, row1, row2, row3, scroll_speed = 45):
                 ),
             ],
         ),
+        **root_args
     )
 
 def get_schema():
@@ -738,6 +815,18 @@ def get_schema():
                 icon = "userClock",
                 options = notice_period_options,
                 default = "0",
+            ),
+            schema.Dropdown(
+                id = "alert_setting",
+                name = "Audible Alert",
+                desc = (
+                    "Beep as the next matching pass approaches. " +
+                    "Each alert plays once per pass. Requires a " +
+                    "Tronbyt server and device with sound support."
+                ),
+                icon = "bell",
+                options = ALERT_OPTIONS,
+                default = "off",
             ),
             schema.Dropdown(
                 id = "minimum_duration",
