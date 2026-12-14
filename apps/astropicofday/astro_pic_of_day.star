@@ -14,20 +14,17 @@ load("schema.star", "schema")
 
 NASA_LOGO = NASA_LOGO_ASSET.readall()
 
-APOD_URL = "https://api.nasa.gov/planetary/apod"
-DEVELOPER_API_KEY = "TZpCjZ84E9ClE93Utu4c5BnfhGXvBEOfcWyJ2OaR"  # Limited key for development
-
-# Register with NASA for a key to encrypt for prod: https://api.nasa.gov
+APOD_URL = "https://science.nasa.gov/wp-json/wp/v2/apod-basic?per_page=25"
 
 TTL_SECONDS = 3600
 
 def main(config):
     display_info = config.bool("display_info")
-    apod = get_apod(
-        APOD_URL,
-        DEVELOPER_API_KEY,
-        TTL_SECONDS,
-    )
+
+    apod = get_apod(APOD_URL, TTL_SECONDS)
+    if not apod:
+        return []
+
     title = apod["title"]
     image_src = base64.decode(apod["image_src"])
 
@@ -100,16 +97,26 @@ def main(config):
         ),
     )
 
-def get_apod(url, api_key, ttl_seconds):
+def get_apod(url, ttl_seconds):
     # Return astronomy picture of the day
-    params = {"api_key": api_key, "thumbs": "True"}
-    response = http.get(url = url, params = params, ttl_seconds = ttl_seconds)
+    response = http.get(url = url, ttl_seconds = ttl_seconds)
     if response.status_code != 200:
         fail("status %d from %s: %s" % (response.status_code, url, response.body()))
-    apod = response.json()
-    apod["image_src"] = base64.encode(get_image_src(apod["url"], ttl_seconds))
 
-    return apod
+    items = response.json()
+    for item in items:
+        if item.get("media_type") != "image":
+            continue
+        image_url = item.get("hdurl")
+        if not image_url:
+            continue
+        apod = {
+            "title": item.get("title", "Astronomy Picture of the Day"),
+            "image_src": base64.encode(get_image_src(image_url, ttl_seconds)),
+        }
+        return apod
+
+    return None
 
 def get_image_src(url, ttl_seconds):
     # Return and cache image data from url provided
