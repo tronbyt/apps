@@ -27,6 +27,13 @@ SEASONS_URL = (
     "&key=" + KEY + "&client_code=" + CLIENT
 )
 
+# Standings, for the four-part record. The scorebar only carries total wins,
+# so it cannot tell a regulation win (3 points) from an overtime one (2).
+STANDINGS_URL = (
+    "https://lscluster.hockeytech.com/feed/index.php?feed=modulekit&view=statviewtype" +
+    "&stat=conference&type=standings&key=" + KEY + "&client_code=" + CLIENT + "&season_id="
+)
+
 DEFAULT_LOCATION = '{"timezone": "America/New_York"}'
 
 ISO_FMT = "2006-01-02T15:04:05Z07:00"
@@ -82,6 +89,10 @@ LEAGUE_FONT = "tb-8"
 STATUS_FONT = "CG-pixel-3x5-mono"
 TEAM_FONT = "Dina_r400-6"
 
+# Columns right of the 16px logo: the abbreviation, then a score or record.
+SCORE_WIDTH = 24
+MAX_RECORD_WIDTH = 30
+
 ORDINALS = {1: "1st", 2: "2nd", 3: "3rd"}
 
 def main(config):
@@ -99,23 +110,24 @@ def main(config):
     live, upcoming, past = pick_games(games, now)
 
     style = config.get("displayType", "colors")
+    record_type = config.get("recordType", "four")
 
     if live != None:
-        return render.Root(child = scoreboard(live, "live", now, tz, style))
+        return render.Root(child = scoreboard(live, "live", now, tz, style, record_type))
 
     fresh_final = past != None and now - parse_start(past) < time.parse_duration(FINAL_HOLD)
     if fresh_final and upcoming != None:
         return render.Root(
             delay = PAIR_FRAME_MS,
             child = render.Animation(children = [
-                scoreboard(past, "final", now, tz, style),
-                scoreboard(upcoming, "next", now, tz, style),
+                scoreboard(past, "final", now, tz, style, record_type),
+                scoreboard(upcoming, "next", now, tz, style, record_type),
             ]),
         )
     if upcoming != None and not fresh_final:
-        return render.Root(child = scoreboard(upcoming, "next", now, tz, style))
+        return render.Root(child = scoreboard(upcoming, "next", now, tz, style, record_type))
     if past != None:
-        return render.Root(child = scoreboard(past, "final", now, tz, style))
+        return render.Root(child = scoreboard(past, "final", now, tz, style, record_type))
     return message("No games")
 
 def fetch_games():
@@ -234,13 +246,63 @@ def next_status(start, now):
         return start.format("3:04PM")[:-1]  # 7:00P
     return start.format("Jan 2")
 
-def record(game, side):
-    # W-L-OTL like the NHL app; the feed splits overtime and shootout losses.
-    parts = [game.get(side + key, "") for key in ["Wins", "RegulationLosses", "OTLosses", "ShootoutLosses"]]
+def fetch_standings(season_id):
+    # Team ID -> [RW, OTW, OTL, RL], or {} when the feed has nothing usable.
+    if not season_id:
+        return {}
+    resp = http.get(STANDINGS_URL + season_id, ttl_seconds = 300)
+    if resp.status_code != 200:
+        return {}
+    records = {}
+    for row in json.decode(resp.body()).get("SiteKit", {}).get("Statviewtype", []):
+        parts = [row.get(key, "") for key in ["regulation_wins", "non_reg_wins", "non_reg_losses", "losses"]]
+        if "team_id" in row and all_digits(parts):
+            records[row["team_id"]] = parts
+    return records
+
+def all_digits(parts):
     for part in parts:
         if not part.isdigit():
-            return ""
-    return "%s-%s-%d" % (parts[0], parts[1], int(parts[2]) + int(parts[3]))
+            return False
+    return True
+
+def record(game, side, standings):
+    # The PWHL awards 3-2-1-0 points, so its own record has four parts:
+    # regulation wins, overtime/shootout wins, overtime/shootout losses and
+    # regulation losses. That needs the standings; without them (or when the
+    # three-part record is chosen) this is the scorebar's W-L-OTL, which has
+    # three parts and so cannot be mistaken for it.
+    parts = standings.get(game.get(side + "ID", ""))
+    if parts != None:
+        return parts
+    parts = [game.get(side + key, "") for key in ["Wins", "RegulationLosses", "OTLosses", "ShootoutLosses"]]
+    if not all_digits(parts):
+        return []
+    return [parts[0], parts[1], str(int(parts[2]) + int(parts[3]))]
+
+def record_geometry(records):
+    # Four numbers and three dashes outgrow the 24px score column once a
+    # count reaches double digits, so both bands share a dash width and a
+    # column width sized for the longer record. Returns (dash, column).
+    digits = max([len("".join(parts)) for parts in records])
+    count = max([len(parts) for parts in records])
+    if count == 3 and digits <= 5:
+        dash = 3
+    else:
+        dash = 2 if digits <= 5 else 1
+    width = digits * 4 + (count - 1) * (dash + 1)
+    return dash, min(max(width, SCORE_WIDTH), MAX_RECORD_WIDTH)
+
+def record_widget(parts, dash):
+    children = []
+    for i, part in enumerate(parts):
+        if i > 0:
+            children.append(render.Padding(
+                pad = (0, 0, 1, 0),
+                child = render.Box(width = dash, height = 1, color = WHITE),
+            ))
+        children.append(render.Text(content = part, font = STATUS_FONT, color = WHITE))
+    return render.Row(cross_align = "center", children = children)
 
 # ---------------------------------------------------------------------------
 # Layout, taken from the NHL Scores app. Like that app it is drawn at 64x32
@@ -248,12 +310,13 @@ def record(game, side):
 #   rows 0-7     shelf: league name left, game status right
 #   rows 8-19    away team band: 16px logo, abbreviation, score
 #   rows 20-31   home team band, same columns
-# Before a game the score column holds each team's record instead.
+# Before a game the score column holds each team's record instead, and takes
+# up to 6px from the abbreviation column when the record needs it.
 
-def scoreboard(game, kind, now, tz, style):
+def scoreboard(game, kind, now, tz, style, record_type):
     away_value, home_value = game["VisitorGoals"], game["HomeGoals"]
     away_color, home_color = WHITE, WHITE
-    value_font = TEAM_FONT
+    value_width = SCORE_WIDTH
 
     if kind == "live":
         status = live_status(game)
@@ -265,16 +328,22 @@ def scoreboard(game, kind, now, tz, style):
             home_color = LOSER if away_wins else WINNER
     else:
         status = next_status(parse_start(game).in_location(tz), now)
-        away_value, home_value = record(game, "Visitor"), record(game, "Home")
-        value_font = STATUS_FONT
+        standings = fetch_standings(game.get("SeasonID", "")) if record_type == "four" else {}
+        away_record, home_record = record(game, "Visitor", standings), record(game, "Home", standings)
+        dash, value_width = record_geometry([away_record, home_record])
+        away_value, home_value = record_widget(away_record, dash), record_widget(home_record, dash)
+
+    if kind != "next":
+        away_value = render.Text(content = away_value, font = TEAM_FONT, color = away_color)
+        home_value = render.Text(content = home_value, font = TEAM_FONT, color = home_color)
 
     return render.Column(
         expanded = True,
         main_align = "center",
         children = [
             shelf(status),
-            team_band(game["VisitorCode"], game["VisitorLogo"], away_value, away_color, value_font, style),
-            team_band(game["HomeCode"], game["HomeLogo"], home_value, home_color, value_font, style),
+            team_band(game["VisitorCode"], game["VisitorLogo"], away_value, away_color, value_width, style),
+            team_band(game["HomeCode"], game["HomeLogo"], home_value, home_color, value_width, style),
         ],
     )
 
@@ -296,7 +365,7 @@ def shelf(status):
         ),
     )
 
-def team_band(code, logo_url, value, color, value_font, style):
+def team_band(code, logo_url, value, color, value_width, style):
     background = NEUTRAL_BG if style == "black" else TEAM_COLORS.get(code, NEUTRAL_BG)
     logo = fetch_logo(logo_url)
     logo_box = render.Box(
@@ -315,15 +384,11 @@ def team_band(code, logo_url, value, color, value_font, style):
             children = [
                 logo_box,
                 render.Box(
-                    width = 24,
+                    width = canvas.width() - 16 - value_width,
                     height = 12,
                     child = render.Text(content = code[:3], font = TEAM_FONT, color = color),
                 ),
-                render.Box(
-                    width = 24,
-                    height = 12,
-                    child = render.Text(content = value, font = value_font, color = color),
-                ),
+                render.Box(width = value_width, height = 12, child = value),
             ],
         ),
     )
@@ -365,6 +430,17 @@ def get_schema():
                     schema.Option(display = "Black", value = "black"),
                 ],
                 default = "colors",
+            ),
+            schema.Dropdown(
+                id = "recordType",
+                name = "Record",
+                desc = "Team record shown before a game.",
+                icon = "listOl",
+                options = [
+                    schema.Option(display = "RW-OTW-OTL-RL (3-2-1-0 points)", value = "four"),
+                    schema.Option(display = "W-L-OTL", value = "three"),
+                ],
+                default = "four",
             ),
             schema.Location(
                 id = "location",
