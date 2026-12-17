@@ -11,7 +11,8 @@ load("render.star", "canvas", "render")
 load("schema.star", "schema")
 
 WMATA_BASE_URL = "https://api.wmata.com/StationPrediction.svc/json/GetPrediction/"
-CACHE_TTL = 30
+DEFAULT_CACHE_TTL = "30"
+CACHE_TTL_OPTIONS = ["5", "10", "15", "30", "60", "120"]
 
 def main(config):
     # Get options from schemas
@@ -20,6 +21,9 @@ def main(config):
     selectedLine = config.get("metroLine")
     selectedCars = config.bool("displayCars")
     selectedView = config.get("viewOption")
+    cache_ttl = config.str("cacheDuration", DEFAULT_CACHE_TTL) or DEFAULT_CACHE_TTL
+    if cache_ttl not in CACHE_TTL_OPTIONS:
+        fail("Invalid WMATA cache duration: " + cache_ttl)
 
     API_KEY = config.get("userAPI")
     if API_KEY == None:
@@ -28,7 +32,7 @@ def main(config):
     # Call the WMATA API
     WMATA_URL = WMATA_BASE_URL + selectedStop
 
-    response = http.get(WMATA_URL, headers = {"api_key": API_KEY}, ttl_seconds = CACHE_TTL)
+    response = http.get(WMATA_URL, headers = {"api_key": API_KEY}, ttl_seconds = int(cache_ttl))
     if response.status_code != 200:
         return render.Root(
             child = render.Box(width = canvas.width(), height = canvas.height(), child = render.Text("Error!")),
@@ -449,6 +453,14 @@ def get_schema():
                 desc = "Display number of cars per train",
                 icon = "compress",
                 default = True,
+            ),
+            schema.Dropdown(
+                id = "cacheDuration",
+                name = "WMATA Cache Duration",
+                desc = "How long to reuse train predictions between renders. Shorter durations can make more WMATA API requests.",
+                icon = "clock",
+                default = DEFAULT_CACHE_TTL,
+                options = [schema.Option(display = seconds + " seconds", value = seconds) for seconds in CACHE_TTL_OPTIONS],
             ),
             schema.Text(
                 id = "userAPI",
