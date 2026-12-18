@@ -449,6 +449,7 @@ def main(config):
         0,
         int(config.get("notice_period", "0")),
     )
+
     minimum_elevation = int(config.get("minimum_elevation", "5"))
     hide_when_empty = config.bool("hide_when_empty", False)
     alert_setting = config.get("alert_setting", "off")
@@ -493,6 +494,10 @@ def main(config):
             )
 
     passes = station_data.get("passes")
+    info = station_data.get("info")
+
+    if passes == None and type(info) == "dict" and int(info.get("passescount", -1)) == 0:
+        passes = []
 
     if type(passes) != "list":
         return display_status(
