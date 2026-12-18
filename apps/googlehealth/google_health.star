@@ -43,6 +43,7 @@ TODAY_TTL = 300
 DAILY_TTL = 1800
 WORKOUT_TTL = 900
 ROUTE_CACHE_TTL = 30 * 24 * 3600
+NO_ROUTE_CACHE_TTL = 3600
 WORKOUT_LOOKBACK_DAYS = 89
 MAX_ROUTE_POINTS = 400
 
@@ -50,11 +51,11 @@ VIEWS = ["today", "sleep", "heart", "weight", "workout"]
 
 # Workout categories: exercise types, icon, color and label.
 WORKOUT_CATEGORIES = {
-    "run": (["RUNNING", "TRAIL_RUN", "TREADMILL", "INCLINE_RUN", "TRACK_AND_FIELD", "ORIENTEERING"], RUN_ICON, "#FF8A3D", "Run"),
-    "walk": (["WALKING", "HIKING", "POWER_WALKING", "NORDIC_WALKING", "TREADMILL_WALK", "INCLINE_WALK", "RUCKING", "STROLLER_WALK", "BACKPACKING", "WALK_WITH_WEIGHTS", "SNOWSHOEING"], WALK_ICON, "#00B0B9", "Walk"),
-    "ride": (["BIKING", "OUTDOOR_BIKE", "MOUNTAIN_BIKE", "ELECTRIC_BIKE", "STATIONARY_BIKE", "SPINNING", "ASSAULT_BIKE", "HAND_CYCLING"], BIKE_ICON, "#4FC3F7", "Ride"),
+    "run": (["RUNNING", "TRAIL_RUN", "TREADMILL", "INCLINE_RUN", "TRACK_AND_FIELD", "TRACK_RUN", "ULTRA_RUNNING", "SKYRUNNING", "STROLLER_RUN", "ORIENTEERING"], RUN_ICON, "#FF8A3D", "Run"),
+    "walk": (["WALKING", "HIKING", "POWER_WALKING", "NORDIC_WALKING", "TREADMILL_WALK", "INCLINE_WALK", "RUCKING", "STROLLER_WALK", "BACKPACKING", "WALK_WITH_WEIGHTS", "RACE_WALKING", "DOG_WALKING", "SNOWSHOEING"], WALK_ICON, "#00B0B9", "Walk"),
+    "ride": (["BIKING", "OUTDOOR_BIKE", "MOUNTAIN_BIKE", "ELECTRIC_BIKE", "STATIONARY_BIKE", "SPINNING", "ASSAULT_BIKE", "HAND_CYCLING", "GRAVEL_BIKING", "TRACK_CYCLING", "CYCLOCROSS", "BMX", "BIKEPACKING"], BIKE_ICON, "#4FC3F7", "Ride"),
     "swim": (["SWIMMING", "SWIMMING_POOL", "SWIMMING_OPEN_WATER", "WATER_JOGGING"], SWIM_ICON, "#3C8DFF", "Swim"),
-    "strength": (["STRENGTH_TRAINING", "WEIGHTLIFTING", "WEIGHTS", "FREE_WEIGHTS", "WEIGHT_MACHINES", "POWERLIFTING", "FUNCTIONAL_STRENGTH_TRAINING", "BODY_WEIGHT", "CALISTHENICS", "CROSSFIT", "CORE_TRAINING", "CIRCUIT_TRAINING", "HIIT", "TRX", "RESISTANCE_BANDS", "BOOTCAMP", "TABATA_WORKOUT", "INTERVAL_WORKOUT"], DUMBBELL_ICON, "#B388FF", "Gym"),
+    "strength": (["STRENGTH_TRAINING", "WEIGHTLIFTING", "OLYMPIC_WEIGHTLIFTING", "WEIGHTS", "FREE_WEIGHTS", "WEIGHT_MACHINES", "POWERLIFTING", "FUNCTIONAL_STRENGTH_TRAINING", "BODY_WEIGHT", "CALISTHENICS", "CROSSFIT", "CORE_TRAINING", "CIRCUIT_TRAINING", "HIIT", "TRX", "RESISTANCE_BANDS", "BOOTCAMP", "TABATA_WORKOUT", "INTERVAL_WORKOUT"], DUMBBELL_ICON, "#B388FF", "Gym"),
 }
 OTHER_WORKOUT = (STAR_ICON, "#FFC20E")
 WORKOUT_FILTERS = {
@@ -107,7 +108,10 @@ def main(config):
     now = time.now().in_location(tz)
     view = config.get("view", "today")
     if view == "rotate":
-        view = VIEWS[(now.unix // 60) % len(VIEWS)]
+        # The extra step every 15 minutes keeps it moving when the render
+        # interval is a multiple of len(VIEWS) minutes.
+        minutes = now.unix // 60
+        view = VIEWS[(minutes + minutes // 15) % len(VIEWS)]
 
     metric = config.get("units", "metric") == "metric"
     if config.bool("demo"):
@@ -137,7 +141,7 @@ def main(config):
 def fetch(view, token, now, config):
     """Returns the view's data, or a string: an error to show, or "" to skip this render."""
     if view == "sleep":
-        return fetch_sleep(token, now)
+        return fetch_sleep(token, now, config.get("$tz", "UTC"))
     if view == "heart":
         return fetch_heart(token, now)
     if view == "weight":
@@ -178,7 +182,7 @@ def fetch_today(token, now):
         "kcal": int(data.get("totalCalories", {}).get("kcalSum", -1)),
     }
 
-def fetch_sleep(token, now):
+def fetch_sleep(token, now, tz):
     since = (now - time.parse_duration("36h")).in_location("UTC").format("2006-01-02T15:04:05Z")
     status, body = api_get(token, "sleep/dataPoints", {
         "filter": 'sleep.interval.end_time >= "%s"' % since,
@@ -188,16 +192,28 @@ def fetch_sleep(token, now):
     if err != None:
         return err
 
+    # The window also covers the night before last, so the latest day wins first,
+    # then that day's main sleep, then the longest one.
     best = None
-    best_minutes = -1
+    best_minutes = 0
+    best_rank = None
     for point in body.get("dataPoints") or []:
         sleep = point.get("sleep")
         if not sleep:
             continue
         minutes = int_or((sleep.get("summary") or {}).get("minutesAsleep"), 0)
-        if minutes > best_minutes:
+        metadata = sleep.get("metadata") or {}
+        end_time = (sleep.get("interval") or {}).get("endTime")
+        rank = (
+            0 if metadata.get("nap") else 1,
+            civil_string(time.parse_time(end_time).in_location(tz)) if end_time else "",
+            1 if metadata.get("mainSleep") else 0,
+            minutes,
+        )
+        if best_rank == None or rank > best_rank:
             best = sleep
             best_minutes = minutes
+            best_rank = rank
     if best == None:
         return {}
 
@@ -357,7 +373,8 @@ def fetch_route(token, name):
             route.append((float(lons[i]) * squash, float(lats[i])))
         route.append((float(lons[count - 1]) * squash, float(lats[count - 1])))
 
-    cache.set(key, json.encode(route), ttl_seconds = ROUTE_CACHE_TTL)
+    # The GPS points can arrive after the workout itself, so look again soon.
+    cache.set(key, json.encode(route), ttl_seconds = ROUTE_CACHE_TTL if route else NO_ROUTE_CACHE_TTL)
     return route or None
 
 def api_get(token, path, params, ttl):
@@ -377,7 +394,7 @@ def error_for(status, what):
     if status == 401:
         return "Sign in to Google again in the app settings"
     if status == 403:
-        return "No access to %s data. Sign in again and allow it." % what
+        return "No access to %s data. Sign in again" % what
     print("Google Health API returned %d for %s" % (status, what))
 
     # Rate limits and server errors are usually temporary: skip this render.
