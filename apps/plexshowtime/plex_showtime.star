@@ -36,6 +36,7 @@ def main(config):
     heading_color = config.str("heading_color", "#FFA500")
     font_color = config.str("font_color", "#FFFFFF")
     show_summary = config.bool("show_summary", False)
+    vertical_scroll = config.bool("vertical_scroll", False)
     show_recent = config.bool("show_recent", True)
     show_added = config.bool("show_added", True)
     show_library = config.bool("show_library", True)
@@ -51,6 +52,7 @@ def main(config):
     if show_only_artwork:
         show_heading = False
         show_summary = False
+        vertical_scroll = False
 
     ttl_seconds = 5
 
@@ -81,6 +83,7 @@ def main(config):
         print("CONFIG - debug_output: " + str(debug_output))
         print("CONFIG - endpoint_map: " + str(endpoint_map))
         print("CONFIG - show_summary: " + str(show_summary))
+        print("CONFIG - vertical_scroll: " + str(vertical_scroll))
         print("CONFIG - show_recent: " + str(show_recent))
         print("CONFIG - show_added: " + str(show_added))
         print("CONFIG - show_playing: " + str(show_playing))
@@ -97,9 +100,15 @@ def main(config):
         print("CONFIG - username_color: " + username_color)
         print("CONFIG - fit_screen: " + str(fit_screen))
 
-    return get_text(plex_server_url, plex_token, endpoint_map, debug_output, fit_screen, filter_movie, filter_tv, filter_music, show_heading, show_only_artwork, show_summary, show_username, username_color, show_start_time, timezone, heading_color, font_color, ttl_seconds)
+    return get_text(plex_server_url, plex_token, endpoint_map, debug_output, fit_screen, filter_movie, filter_tv, filter_music, show_heading, show_only_artwork, show_summary, vertical_scroll, show_username, username_color, show_start_time, timezone, heading_color, font_color, ttl_seconds)
 
-def get_text(plex_server_url, plex_token, endpoint_map, debug_output, fit_screen, filter_movie, filter_tv, filter_music, show_heading, show_only_artwork, show_summary, show_username, username_color, show_start_time, timezone, heading_color, font_color, ttl_seconds):
+def get_text(plex_server_url, plex_token, endpoint_map, debug_output, fit_screen, filter_movie, filter_tv, filter_music, show_heading, show_only_artwork, show_summary, vertical_scroll, show_username, username_color, show_start_time, timezone, heading_color, font_color, ttl_seconds):
+    # Beyond this point show_summary selects the vertical scroll layout;
+    # include_summary decides whether the summary text is shown in it
+    include_summary = show_summary
+    if vertical_scroll:
+        show_summary = True
+
     base_url = plex_server_url
     if base_url.endswith("/"):
         base_url = base_url[0:len(base_url) - 1]
@@ -325,7 +334,7 @@ def get_text(plex_server_url, plex_token, endpoint_map, debug_output, fit_screen
                                             has_key = True
 
                                     # Check if summary exists
-                                    if contains_summary == False and has_key:
+                                    if include_summary and contains_summary == False and has_key:
                                         child_metadata = get_data(base_url + metadata_list[random_index]["key"], debug_output, headerMap, ttl_seconds)
                                         child_metadata_output = json.decode(child_metadata, None)
 
@@ -344,8 +353,11 @@ def get_text(plex_server_url, plex_token, endpoint_map, debug_output, fit_screen
                                                         break
 
                                     body_text = ""
-                                    if contains_summary:
+                                    if include_summary and contains_summary:
                                         body_text = metadata_list[random_index]["summary"]
+                                    elif vertical_scroll:
+                                        # Keep the vertical layout and show only the heading and title
+                                        body_text = ""
                                     else:
                                         body_text = grandparent_title + parent_title + title
                                         body_text = body_text.strip()
@@ -1010,6 +1022,13 @@ def get_schema():
                 name = "Show summary",
                 desc = "Show summary if available.",
                 icon = "alignLeft",
+                default = False,
+            ),
+            schema.Toggle(
+                id = "vertical_scroll",
+                name = "Vertical scroll",
+                desc = "Use the vertical scrolling layout, with artwork on the left, without the summary. 'Show summary' always uses this layout.",
+                icon = "arrowsUpDown",
                 default = False,
             ),
             schema.Toggle(
