@@ -44,6 +44,7 @@ def main(config):
     filter_music = config.bool("filter_music", True)
     show_playing = config.bool("show_playing", False)
     show_username = config.bool("show_username", False)
+    username_color = config.str("username_color", "#00BFFF")
     fit_screen = config.bool("fit_screen", True)
     debug_output = config.bool("debug_output", False)
 
@@ -93,11 +94,12 @@ def main(config):
         print("CONFIG - show_only_artwork: " + str(show_only_artwork))
         print("CONFIG - heading_color: " + heading_color)
         print("CONFIG - font_color: " + font_color)
+        print("CONFIG - username_color: " + username_color)
         print("CONFIG - fit_screen: " + str(fit_screen))
 
-    return get_text(plex_server_url, plex_token, endpoint_map, debug_output, fit_screen, filter_movie, filter_tv, filter_music, show_heading, show_only_artwork, show_summary, show_username, show_start_time, timezone, heading_color, font_color, ttl_seconds)
+    return get_text(plex_server_url, plex_token, endpoint_map, debug_output, fit_screen, filter_movie, filter_tv, filter_music, show_heading, show_only_artwork, show_summary, show_username, username_color, show_start_time, timezone, heading_color, font_color, ttl_seconds)
 
-def get_text(plex_server_url, plex_token, endpoint_map, debug_output, fit_screen, filter_movie, filter_tv, filter_music, show_heading, show_only_artwork, show_summary, show_username, show_start_time, timezone, heading_color, font_color, ttl_seconds):
+def get_text(plex_server_url, plex_token, endpoint_map, debug_output, fit_screen, filter_movie, filter_tv, filter_music, show_heading, show_only_artwork, show_summary, show_username, username_color, show_start_time, timezone, heading_color, font_color, ttl_seconds):
     base_url = plex_server_url
     if base_url.endswith("/"):
         base_url = base_url[0:len(base_url) - 1]
@@ -438,14 +440,14 @@ def get_text(plex_server_url, plex_token, endpoint_map, debug_output, fit_screen
                                 if show_summary:
                                     marquee_text_array = [
                                         {"type": "heading", "message": header_text, "color": "#FFFFFF"},
-                                        {"type": "user", "message": username_text, "color": "#FFFFFF"},
+                                        {"type": "user", "message": username_text, "color": username_color},
                                         {"type": "title", "message": title_text, "color": heading_color},
                                         {"type": "body", "message": body_text, "color": font_color},
                                     ]
                                 else:
                                     marquee_text_array = [
                                         {"type": "heading", "message": header_text, "color": heading_color},
-                                        {"type": "user", "message": username_text, "color": heading_color},
+                                        {"type": "user", "message": username_text, "color": username_color},
                                         {"type": "body", "message": body_text, "color": font_color},
                                     ]
 
@@ -1065,6 +1067,13 @@ def get_schema():
                 desc = "Show the Plex username of who is playing or played the media. Applies to playing and played.",
                 icon = "user",
                 default = False,
+            ),
+            schema.Text(
+                id = "username_color",
+                name = "Username color",
+                desc = "Username color using Hex color codes. eg, `#00BFFF`.",
+                icon = "paintbrush",
+                default = "#00BFFF",
             ),
             schema.Toggle(
                 id = "filter_movie",
