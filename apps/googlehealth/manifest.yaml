@@ -1,0 +1,15 @@
+---
+id: googlehealth
+name: Google Health
+summary: Fitbit and Pixel Watch stats
+desc: Shows your steps, sleep, heart rate, weight and last workout from the Google Health API, for Fitbit and Pixel Watch. Replaces the retired Fitbit Web API.
+author: ivanovart
+fileName: google_health.star
+packageName: googlehealth
+recommendedInterval: 15
+supports2x: true
+category: utilities
+tags:
+  - fitness
+  - health
+  - wide 2x support

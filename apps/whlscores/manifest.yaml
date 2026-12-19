@@ -1,0 +1,18 @@
+---
+id: whlscores
+name: WHL Scores
+summary: Live WHL scores and game status
+desc: Displays live, upcoming, and final scores for the Western Hockey League with team colors, logos, team focus, and multiple display styles.
+author: maulsrobotlegs
+fileName: whl_scores.star
+packageName: whlscores
+recommendedInterval: 5
+category: sports
+tags:
+  - whl
+  - hockey
+  - sports
+  - scores
+  - wide 2x support
+supports2x: true
+supports64x64: true
