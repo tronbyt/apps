@@ -13,7 +13,6 @@ load("images/plex_icon.jpg", PLEX_ICON_ASSET = "file")
 load("random.star", "random")
 load("render.star", "render")
 load("schema.star", "schema")
-load("time.star", "time")
 
 PLEX_BANNER = PLEX_BANNER_ASSET.readall()
 PLEX_BANNER_PORTRAIT = PLEX_BANNER_PORTRAIT_ASSET.readall()
@@ -21,6 +20,10 @@ PLEX_ICON = PLEX_ICON_ASSET.readall()
 
 MAX_TEXT_LENGTH = 1000
 GET_TOP = 15
+
+# Only ask Plex for the most recent items; large servers can return a response too big to read
+FETCH_LIMIT = 100
+LIMIT_PARAMS = "X-Plex-Container-Start=0&X-Plex-Container-Size=" + str(FETCH_LIMIT)
 
 def main(config):
     plex_server_url = config.str("plex_server_url", "")
@@ -52,10 +55,10 @@ def main(config):
         plex_endpoints.append({"title": "Playing", "endpoint": "/status/sessions", "id": 1})
 
     if show_added == True:
-        plex_endpoints.append({"title": "Added", "endpoint": "/library/recentlyAdded", "id": 2})
+        plex_endpoints.append({"title": "Added", "endpoint": "/library/recentlyAdded?" + LIMIT_PARAMS, "id": 2})
 
     if show_recent == True:
-        plex_endpoints.append({"title": "Played", "endpoint": "/status/sessions/history/all?sort=viewedAt:desc", "id": 3})
+        plex_endpoints.append({"title": "Played", "endpoint": "/status/sessions/history/all?sort=viewedAt:desc&" + LIMIT_PARAMS, "id": 3})
 
     if show_library == True:
         plex_endpoints.append({"title": "Library", "endpoint": "/library/sections", "id": 4})
