@@ -16,6 +16,7 @@ load("time.star", "time")
 FRAME_DELAY_MS = 350
 SUBFRAMES_PER_HOLIDAY = 12  # LCM of 4 and 6 frames (4.2 seconds per holiday when cycling)
 DEFAULT_MAX_DAYS = 30
+HOLIDAY_SECONDS_OPTIONS = [2, 3, 5, 6, 8, 10, 15, 20, 30]
 
 # Rata Die (days since 0001-01-01 = 1) of Unix epoch (1970-01-01)
 UNIX_EPOCH_RD = 719163
@@ -3055,6 +3056,11 @@ def main(config):
     limit_days = config.bool("limit_days", False)
     max_days = parse_max_days(config.get("max_days", str(DEFAULT_MAX_DAYS)))
 
+    # How long each holiday stays up when several are rotating. This only sets the
+    # length of the animation; how long the app itself stays on screen is still set
+    # by the device or app settings, which may cut the rotation short.
+    subframes_per_holiday = get_subframes_per_holiday(config.get("holiday_seconds", "default"))
+
     display_holiday = config.get("display_holiday")
     if display_holiday and display_holiday != "auto":
         # Pinning/previewing works even for holidays that are currently toggled off
@@ -3103,7 +3109,7 @@ def main(config):
             frames.append(render_holiday_card_frame(h, f, is_2x))
     else:
         for h in display_list:
-            for f in range(SUBFRAMES_PER_HOLIDAY):
+            for f in range(subframes_per_holiday):
                 frames.append(render_holiday_card_frame(h, f, is_2x))
 
     return render.Root(
@@ -3117,6 +3123,15 @@ def parse_max_days(value):
     if len(value) == 0 or not value.isdigit():
         return DEFAULT_MAX_DAYS
     return int(value)
+
+def get_subframes_per_holiday(value):
+    """Convert the seconds-per-holiday setting to a frame count, keeping the original timing by default."""
+    if value == None or not value.isdigit():
+        return SUBFRAMES_PER_HOLIDAY
+    frames = (int(value) * 1000 + FRAME_DELAY_MS // 2) // FRAME_DELAY_MS
+    if frames < 1:
+        return 1
+    return frames
 
 def get_schema():
     holiday_options = [schema.Option(display = "Auto (Next Upcoming)", value = "auto")]
@@ -3132,6 +3147,10 @@ def get_schema():
                 default = h["default_enabled"],
             ),
         )
+
+    seconds_options = [schema.Option(display = "Default (about 4 seconds)", value = "default")]
+    for seconds in HOLIDAY_SECONDS_OPTIONS:
+        seconds_options.append(schema.Option(display = "%d seconds" % seconds, value = str(seconds)))
 
     return schema.Schema(
         version = "1",
@@ -3157,6 +3176,14 @@ def get_schema():
                 desc = "How many days ahead to look when Only Show Nearby Holidays is on (default %d)." % DEFAULT_MAX_DAYS,
                 icon = "calendarWeek",
                 default = str(DEFAULT_MAX_DAYS),
+            ),
+            schema.Dropdown(
+                id = "holiday_seconds",
+                name = "Seconds Per Holiday",
+                desc = "How long each holiday is shown when several are rotating. The device's app display time still applies, so a long rotation may be cut short.",
+                icon = "stopwatch",
+                default = "default",
+                options = seconds_options,
             ),
         ] + toggle_fields,
     )
