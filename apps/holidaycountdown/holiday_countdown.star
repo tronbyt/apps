@@ -1,12 +1,12 @@
 """
 Applet: Holiday Countdown
 Summary: Countdown to upcoming holidays
-Description: Shows the next upcoming holiday, cycles holidays occurring within the next 7 days,
-             or celebrates the current holiday on the day of. Supports disabling individual
+Description: Shows the next upcoming holidays, cycles holidays within a set number of days,
+             and/or celebrates the current holiday on the day of. Supports disabling individual
              holidays, pinning a single holiday, and enabling optional cultural and Canadian
-             holidays. Optionally only shows holidays within a set number of days and skips
-             the app when none are that close. Supports 1x (64x32) and 2x (128x64) displays
-             via canvas.is2x().
+             holidays. With the nearby limit on, rotates through every holiday within that many
+             days (for a chosen number of seconds each) and skips the app when none are that
+             close. Supports 1x (64x32) and 2x (128x64) displays via canvas.is2x().
 """
 
 load("render.star", "canvas", "render")
