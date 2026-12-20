@@ -3093,7 +3093,10 @@ def main(config):
         computed = sorted(computed, key = lambda x: x["days"])
 
         todays_holidays = [h for h in computed if h["days"] == 0]
-        if len(todays_holidays) > 0:
+        if limit_days:
+            # Everything left is within the limit: rotate through all of it, soonest first
+            display_list = computed
+        elif len(todays_holidays) > 0:
             display_list = todays_holidays
         else:
             next_7_days = [h for h in computed if h["days"] > 0 and h["days"] <= 7]
@@ -3166,7 +3169,7 @@ def get_schema():
             schema.Toggle(
                 id = "limit_days",
                 name = "Only Show Nearby Holidays",
-                desc = "Only show holidays within the number of days below. When none are that close, the app is skipped. A pinned holiday is always shown.",
+                desc = "Only show holidays within the number of days below, rotating through all of them. When none are that close, the app is skipped. A pinned holiday is always shown.",
                 icon = "calendarDays",
                 default = False,
             ),
