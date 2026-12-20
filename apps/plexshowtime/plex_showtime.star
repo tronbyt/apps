@@ -36,6 +36,7 @@ def main(config):
     heading_color = config.str("heading_color", "#FFA500")
     font_color = config.str("font_color", "#FFFFFF")
     show_summary = config.bool("show_summary", False)
+    vertical_scroll = config.bool("vertical_scroll", False)
     show_recent = config.bool("show_recent", True)
     show_added = config.bool("show_added", True)
     show_library = config.bool("show_library", True)
@@ -45,12 +46,14 @@ def main(config):
     show_playing = config.bool("show_playing", False)
     show_username = config.bool("show_username", False)
     username_color = config.str("username_color", "#00BFFF")
+    hide_not_available = config.bool("hide_not_available", False)
     fit_screen = config.bool("fit_screen", True)
     debug_output = config.bool("debug_output", False)
 
     if show_only_artwork:
         show_heading = False
         show_summary = False
+        vertical_scroll = False
 
     ttl_seconds = 5
 
@@ -81,10 +84,12 @@ def main(config):
         print("CONFIG - debug_output: " + str(debug_output))
         print("CONFIG - endpoint_map: " + str(endpoint_map))
         print("CONFIG - show_summary: " + str(show_summary))
+        print("CONFIG - vertical_scroll: " + str(vertical_scroll))
         print("CONFIG - show_recent: " + str(show_recent))
         print("CONFIG - show_added: " + str(show_added))
         print("CONFIG - show_playing: " + str(show_playing))
         print("CONFIG - show_username: " + str(show_username))
+        print("CONFIG - hide_not_available: " + str(hide_not_available))
         print("CONFIG - filter_movie: " + str(filter_movie))
         print("CONFIG - filter_tv: " + str(filter_tv))
         print("CONFIG - filter_music: " + str(filter_music))
@@ -97,9 +102,15 @@ def main(config):
         print("CONFIG - username_color: " + username_color)
         print("CONFIG - fit_screen: " + str(fit_screen))
 
-    return get_text(plex_server_url, plex_token, endpoint_map, debug_output, fit_screen, filter_movie, filter_tv, filter_music, show_heading, show_only_artwork, show_summary, show_username, username_color, show_start_time, timezone, heading_color, font_color, ttl_seconds)
+    return get_text(plex_server_url, plex_token, endpoint_map, debug_output, fit_screen, filter_movie, filter_tv, filter_music, show_heading, show_only_artwork, show_summary, vertical_scroll, show_username, username_color, show_start_time, timezone, hide_not_available, heading_color, font_color, ttl_seconds)
 
-def get_text(plex_server_url, plex_token, endpoint_map, debug_output, fit_screen, filter_movie, filter_tv, filter_music, show_heading, show_only_artwork, show_summary, show_username, username_color, show_start_time, timezone, heading_color, font_color, ttl_seconds):
+def get_text(plex_server_url, plex_token, endpoint_map, debug_output, fit_screen, filter_movie, filter_tv, filter_music, show_heading, show_only_artwork, show_summary, vertical_scroll, show_username, username_color, show_start_time, timezone, hide_not_available, heading_color, font_color, ttl_seconds):
+    # Beyond this point show_summary selects the vertical scroll layout;
+    # include_summary decides whether the summary text is shown in it
+    include_summary = show_summary
+    if vertical_scroll:
+        show_summary = True
+
     base_url = plex_server_url
     if base_url.endswith("/"):
         base_url = base_url[0:len(base_url) - 1]
@@ -152,6 +163,7 @@ def get_text(plex_server_url, plex_token, endpoint_map, debug_output, fit_screen
                         img = PLEX_BANNER
 
                     # Get media list and filter
+                    found_media = False
                     if output["MediaContainer"]["size"] > 0:
                         # Check if has needed keys
                         valid_media_container_key = False
@@ -244,6 +256,7 @@ def get_text(plex_server_url, plex_token, endpoint_map, debug_output, fit_screen
 
                             # Process text
                             if len(metadata_list) > 0:
+                                found_media = True
                                 random_index = random.number(0, len(metadata_list) - 1)
                                 if library_type == "artist":
                                     # Try to find albums
@@ -325,7 +338,7 @@ def get_text(plex_server_url, plex_token, endpoint_map, debug_output, fit_screen
                                             has_key = True
 
                                     # Check if summary exists
-                                    if contains_summary == False and has_key:
+                                    if include_summary and contains_summary == False and has_key:
                                         child_metadata = get_data(base_url + metadata_list[random_index]["key"], debug_output, headerMap, ttl_seconds)
                                         child_metadata_output = json.decode(child_metadata, None)
 
@@ -344,8 +357,11 @@ def get_text(plex_server_url, plex_token, endpoint_map, debug_output, fit_screen
                                                         break
 
                                     body_text = ""
-                                    if contains_summary:
+                                    if include_summary and contains_summary:
                                         body_text = metadata_list[random_index]["summary"]
+                                    elif vertical_scroll:
+                                        # Keep the vertical layout and show only the heading and title
+                                        body_text = ""
                                     else:
                                         body_text = grandparent_title + parent_title + title
                                         body_text = body_text.strip()
@@ -456,6 +472,10 @@ def get_text(plex_server_url, plex_token, endpoint_map, debug_output, fit_screen
                         else:
                             display_message_string = "No results for " + endpoint_map["title"]
                             return display_message(debug_output, [{"message": display_message_string, "color": "#FF0000"}])
+
+                    # Nothing matched (e.g. nothing playing): show only the Plex logo instead of "Not Available"
+                    if hide_not_available and found_media == False:
+                        return display_message(debug_output, [{"message": "Nothing to show for " + endpoint_map["title"], "color": font_color}])
 
                     # img = PLEX_BANNER_PORTRAIT
                     # using_portrait_banner = True
@@ -1013,6 +1033,13 @@ def get_schema():
                 default = False,
             ),
             schema.Toggle(
+                id = "vertical_scroll",
+                name = "Vertical scroll",
+                desc = "Use the vertical scrolling layout, with artwork on the left, without the summary. 'Show summary' always uses this layout.",
+                icon = "arrowsUpDown",
+                default = False,
+            ),
+            schema.Toggle(
                 id = "show_only_artwork",
                 name = "Show Only Artwork",
                 desc = "Display only the artwork. Overrides 'Show summary' and 'Show heading' configurations.",
@@ -1074,6 +1101,13 @@ def get_schema():
                 desc = "Username color using Hex color codes. eg, `#00BFFF`.",
                 icon = "paintbrush",
                 default = "#00BFFF",
+            ),
+            schema.Toggle(
+                id = "hide_not_available",
+                name = "Logo when nothing to show",
+                desc = "When nothing matches the filters, for example when nothing is playing, show only the Plex logo instead of 'Not Available'.",
+                icon = "eyeSlash",
+                default = False,
             ),
             schema.Toggle(
                 id = "filter_movie",
