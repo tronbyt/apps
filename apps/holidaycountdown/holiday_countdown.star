@@ -3061,6 +3061,9 @@ def main(config):
     # by the device or app settings, which may cut the rotation short.
     subframes_per_holiday = get_subframes_per_holiday(config.get("holiday_seconds", "default"))
 
+    # On the day of a holiday, show only that holiday instead of rotating
+    pin_day_of = config.bool("pin_day_of", True)
+
     display_holiday = config.get("display_holiday")
     if display_holiday and display_holiday != "auto":
         # Pinning/previewing works even for holidays that are currently toggled off
@@ -3093,11 +3096,11 @@ def main(config):
         computed = sorted(computed, key = lambda x: x["days"])
 
         todays_holidays = [h for h in computed if h["days"] == 0]
-        if limit_days:
+        if len(todays_holidays) > 0 and (pin_day_of or not limit_days):
+            display_list = todays_holidays
+        elif limit_days:
             # Everything left is within the limit: rotate through all of it, soonest first
             display_list = computed
-        elif len(todays_holidays) > 0:
-            display_list = todays_holidays
         else:
             next_7_days = [h for h in computed if h["days"] > 0 and h["days"] <= 7]
             if len(next_7_days) > 0:
@@ -3179,6 +3182,13 @@ def get_schema():
                 desc = "How many days ahead to look when Only Show Nearby Holidays is on (default %d)." % DEFAULT_MAX_DAYS,
                 icon = "calendarWeek",
                 default = str(DEFAULT_MAX_DAYS),
+            ),
+            schema.Toggle(
+                id = "pin_day_of",
+                name = "Pin Holiday on the Day",
+                desc = "On the day of a holiday, show only that holiday instead of rotating through other nearby holidays.",
+                icon = "thumbtack",
+                default = True,
             ),
             schema.Dropdown(
                 id = "holiday_seconds",
