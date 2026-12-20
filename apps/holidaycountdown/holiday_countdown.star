@@ -4,7 +4,9 @@ Summary: Countdown to upcoming holidays
 Description: Shows the next upcoming holiday, cycles holidays occurring within the next 7 days,
              or celebrates the current holiday on the day of. Supports disabling individual
              holidays, pinning a single holiday, and enabling optional cultural and Canadian
-             holidays. Supports 1x (64x32) and 2x (128x64) displays via canvas.is2x().
+             holidays. Optionally only shows holidays within a set number of days and skips
+             the app when none are that close. Supports 1x (64x32) and 2x (128x64) displays
+             via canvas.is2x().
 """
 
 load("render.star", "canvas", "render")
@@ -13,6 +15,7 @@ load("time.star", "time")
 
 FRAME_DELAY_MS = 350
 SUBFRAMES_PER_HOLIDAY = 12  # LCM of 4 and 6 frames (4.2 seconds per holiday when cycling)
+DEFAULT_MAX_DAYS = 30
 
 # Rata Die (days since 0001-01-01 = 1) of Unix epoch (1970-01-01)
 UNIX_EPOCH_RD = 719163
@@ -3046,6 +3049,12 @@ def main(config):
     is_2x = canvas.is2x()
     now = time.now().in_location(timezone)
 
+    # Optionally hide holidays that are further away than max_days. When nothing is that
+    # close, rendering nothing makes the device skip this app in its rotation.
+    # A pinned holiday is always shown, whatever the limit.
+    limit_days = config.bool("limit_days", False)
+    max_days = parse_max_days(config.get("max_days", str(DEFAULT_MAX_DAYS)))
+
     display_holiday = config.get("display_holiday")
     if display_holiday and display_holiday != "auto":
         # Pinning/previewing works even for holidays that are currently toggled off
@@ -3070,7 +3079,7 @@ def main(config):
         computed = []
         for h in enabled_defs:
             calc = calculate_holiday(h, now)
-            if calc != None:
+            if calc != None and (not limit_days or calc["days"] <= max_days):
                 computed.append(calc)
         if len(computed) == 0:
             return []
@@ -3102,6 +3111,13 @@ def main(config):
         child = render.Animation(children = frames),
     )
 
+def parse_max_days(value):
+    """Read the days-ahead setting, falling back to the default for anything that is not a whole number."""
+    value = (value or "").strip()
+    if len(value) == 0 or not value.isdigit():
+        return DEFAULT_MAX_DAYS
+    return int(value)
+
 def get_schema():
     holiday_options = [schema.Option(display = "Auto (Next Upcoming)", value = "auto")]
     toggle_fields = []
@@ -3127,6 +3143,20 @@ def get_schema():
                 icon = "thumbtack",
                 default = "auto",
                 options = holiday_options,
+            ),
+            schema.Toggle(
+                id = "limit_days",
+                name = "Only Show Nearby Holidays",
+                desc = "Only show holidays within the number of days below. When none are that close, the app is skipped. A pinned holiday is always shown.",
+                icon = "calendarDays",
+                default = False,
+            ),
+            schema.Text(
+                id = "max_days",
+                name = "Days Ahead",
+                desc = "How many days ahead to look when Only Show Nearby Holidays is on (default %d)." % DEFAULT_MAX_DAYS,
+                icon = "calendarWeek",
+                default = str(DEFAULT_MAX_DAYS),
             ),
         ] + toggle_fields,
     )
