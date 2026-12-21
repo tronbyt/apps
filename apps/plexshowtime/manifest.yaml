@@ -2,7 +2,7 @@
 id: plex-showtime
 name: Plex Showtime
 summary: Explore your Plex library
-desc: View recently added or played media, or your entire media library.
+desc: View recently added or played media, or your entire media library. Optionally shows Tautulli user aliases.
 author: MichaelYagi
 recommendedInterval: 5
 fileName: plex_showtime.star
