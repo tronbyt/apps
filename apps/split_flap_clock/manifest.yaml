@@ -2,7 +2,7 @@
 id: split-flap-clock
 name: Split Flap Clock
 summary: Mechanical flip clock
-desc: A mechanical split-flap clock that shuffles through characters to show the current date and time.
+desc: A mechanical split-flap clock that shuffles through characters to show the current date and time, or just the time spelled out in words like Word Clock.
 author: Brombomb
 fileName: split_flap_clock.star
 packageName: splitflapclock
