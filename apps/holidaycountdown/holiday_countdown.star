@@ -16,6 +16,8 @@ load("time.star", "time")
 FRAME_DELAY_MS = 350
 SUBFRAMES_PER_HOLIDAY = 12  # LCM of 4 and 6 frames (4.2 seconds per holiday when cycling)
 DEFAULT_MAX_DAYS = 30
+MAX_ALLOWED_DAYS = 366
+MAX_TOTAL_FRAMES = 240  # Safety cap across all rotating holidays to keep memory/WebP size bounded
 HOLIDAY_SECONDS_OPTIONS = [2, 3, 5, 6, 8, 10, 15, 20, 30]
 
 # Rata Die (days since 0001-01-01 = 1) of Unix epoch (1970-01-01)
@@ -3116,8 +3118,12 @@ def main(config):
         for f in range(h["frames"]):
             frames.append(render_holiday_card_frame(h, f, is_2x))
     else:
+        is_capped = len(display_list) * subframes_per_holiday > MAX_TOTAL_FRAMES
+        capped_frames = MAX_TOTAL_FRAMES // len(display_list) if is_capped else subframes_per_holiday
         for h in display_list:
-            for f in range(subframes_per_holiday):
+            # Round to a multiple of the sprite's loop length so animations never cut mid-cycle
+            h_frames = round_to_loop(capped_frames, h["frames"], allow_round_up = not is_capped)
+            for f in range(h_frames):
                 frames.append(render_holiday_card_frame(h, f, is_2x))
 
     return render.Root(
@@ -3126,11 +3132,24 @@ def main(config):
     )
 
 def parse_max_days(value):
-    """Read the days-ahead setting, falling back to the default for anything that is not a whole number."""
+    """Read the days-ahead setting (0..MAX_ALLOWED_DAYS), falling back to the default if invalid."""
     value = (value or "").strip()
     if len(value) == 0 or not value.isdigit():
         return DEFAULT_MAX_DAYS
-    return int(value)
+    days = int(value)
+    if days > MAX_ALLOWED_DAYS:
+        return MAX_ALLOWED_DAYS
+    return days
+
+def round_to_loop(target_frames, loop_len, allow_round_up = True):
+    """Round frame count to a positive multiple of loop_len so animations never cut mid-cycle."""
+    if allow_round_up:
+        cycles = (target_frames + loop_len // 2) // loop_len
+    else:
+        cycles = target_frames // loop_len
+    if cycles < 1:
+        cycles = 1
+    return cycles * loop_len
 
 def get_subframes_per_holiday(value):
     """Convert the seconds-per-holiday setting to a frame count, keeping the original timing by default."""
@@ -3181,21 +3200,21 @@ def get_schema():
             schema.Text(
                 id = "max_days",
                 name = "Days Ahead",
-                desc = "How many days ahead to look when Only Show Nearby Holidays is on (default %d)." % DEFAULT_MAX_DAYS,
+                desc = "Whole number of days ahead (0-%d) to look when Only Show Nearby Holidays is on. Invalid values fall back to %d." % (MAX_ALLOWED_DAYS, DEFAULT_MAX_DAYS),
                 icon = "calendarWeek",
                 default = str(DEFAULT_MAX_DAYS),
             ),
             schema.Toggle(
                 id = "pin_day_of",
                 name = "Pin Holiday on the Day",
-                desc = "On the day of a holiday, show only that holiday instead of rotating through other nearby holidays.",
+                desc = "On the day of a holiday, show only that holiday instead of rotating through other nearby holidays. Only applies when Only Show Nearby Holidays is on; otherwise today's holiday is always pinned.",
                 icon = "thumbtack",
                 default = True,
             ),
             schema.Dropdown(
                 id = "holiday_seconds",
                 name = "Seconds Per Holiday",
-                desc = "How long each holiday is shown when several are rotating. The device's app display time still applies, so a long rotation may be cut short.",
+                desc = "Approximate seconds per holiday when several are rotating (rounded to finish each animation loop, and capped on large rotations). The device's app display time still applies.",
                 icon = "stopwatch",
                 default = "default",
                 options = seconds_options,
