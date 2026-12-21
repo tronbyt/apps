@@ -274,6 +274,7 @@ def calculate_holiday(holiday_def, now):
                 "frames": holiday_def["frames"],
                 "duration_days": duration,
                 "celebration_day": (today_rd - start_rd) + 1,
+                "day_of_lines": holiday_def.get("day_of_lines", None),
                 "days": 0,
                 "year": target_year,
             }
@@ -302,6 +303,7 @@ def calculate_holiday(holiday_def, now):
         "frames": holiday_def["frames"],
         "duration_days": duration,
         "celebration_day": 0,
+        "day_of_lines": holiday_def.get("day_of_lines", None),
         "days": best_days,
         "year": best_year,
     }
@@ -311,16 +313,16 @@ ALL_HOLIDAYS = [
     {"id": "new_years_day", "name": "New Year's Day", "line1": "New Year's", "line2": "Day", "color": "#ffd700", "palette": None, "frames": 4, "default_enabled": True, "icon": "champagneGlasses"},
     {"id": "valentines_day", "name": "Valentine's Day", "line1": "Valentine's", "line2": "Day", "line1_1x": "Valen-", "line2_1x": "tine's", "color": "#ff4d6d", "palette": "val", "frames": 4, "default_enabled": True, "icon": "heart"},
     {"id": "st_patricks_day", "name": "St. Patrick's Day", "line1": "St. Pat-", "line2": "rick's Day", "color": "#38b000", "palette": "stp", "frames": 4, "default_enabled": True, "icon": "clover"},
-    {"id": "easter", "name": "Easter", "line1": "Easter", "line2": "Sunday", "color": "#f3c68f", "palette": "eas", "frames": 4, "default_enabled": True, "icon": "egg"},
+    {"id": "easter", "name": "Easter", "line1": "Easter", "line2": "", "color": "#f3c68f", "palette": "eas", "frames": 4, "default_enabled": True, "icon": "egg"},
     {"id": "mothers_day", "name": "Mother's Day", "line1": "Mother's", "line2": "Day", "color": "#ff70a6", "palette": "mom", "frames": 4, "default_enabled": True, "icon": "heart"},
-    {"id": "memorial_day", "name": "Memorial Day", "line1": "Memorial", "line2": "Day", "color": "#4cc9f0", "palette": "usa", "frames": 4, "default_enabled": True, "icon": "flagUsa"},
+    {"id": "memorial_day", "name": "Memorial Day", "line1": "Memorial", "line2": "Day", "day_of_lines": ["Memorial", "Day", "Today"], "color": "#4cc9f0", "palette": "usa", "frames": 4, "default_enabled": True, "icon": "flagUsa"},
     {"id": "fathers_day", "name": "Father's Day", "line1": "Father's", "line2": "Day", "color": "#4895ef", "palette": "dad", "frames": 4, "default_enabled": True, "icon": "heart"},
     {"id": "fourth_of_july", "name": "4th of July", "line1": "4th of", "line2": "July", "color": "#ef233c", "palette": "usa", "frames": 4, "default_enabled": True, "icon": "flagUsa"},
     {"id": "labor_day", "name": "Labor Day (US)", "line1": "Labor", "line2": "Day", "color": "#ffb703", "palette": "lab", "frames": 4, "default_enabled": True, "icon": "hammer"},
-    {"id": "halloween", "name": "Halloween", "line1": "Happy", "line2": "Halloween", "color": "#fb8500", "palette": "hal", "frames": 4, "default_enabled": True, "icon": "ghost"},
-    {"id": "veterans_day", "name": "Veterans Day", "line1": "Veterans", "line2": "Day", "color": "#ffbe0b", "palette": "vet", "frames": 4, "default_enabled": True, "icon": "flagUsa"},
+    {"id": "halloween", "name": "Halloween", "line1": "Halloween", "line2": "", "color": "#fb8500", "palette": "hal", "frames": 4, "default_enabled": True, "icon": "ghost"},
+    {"id": "veterans_day", "name": "Veterans Day", "line1": "Veterans", "line2": "Day", "day_of_lines": ["Thank You", "Veterans"], "color": "#ffbe0b", "palette": "vet", "frames": 4, "default_enabled": True, "icon": "flagUsa"},
     {"id": "thanksgiving", "name": "Thanksgiving (US)", "line1": "Thanks-", "line2": "giving", "color": "#d97706", "palette": "thx", "frames": 4, "default_enabled": True, "icon": "calendar"},
-    {"id": "christmas", "name": "Christmas", "line1": "Merry", "line2": "Christmas", "color": "#2ec4b6", "palette": "xma", "frames": 6, "default_enabled": True, "icon": "gift"},
+    {"id": "christmas", "name": "Christmas", "line1": "Christmas", "line2": "", "day_of_lines": ["Merry", "Christmas"], "color": "#2ec4b6", "palette": "xma", "frames": 6, "default_enabled": True, "icon": "gift"},
     {"id": "new_years_eve", "name": "New Year's Eve", "line1": "New Year's", "line2": "Eve", "color": "#f72585", "palette": "nye", "frames": 6, "default_enabled": True, "icon": "champagneGlasses"},
     # Optional cultural & Canadian holidays (disabled by default)
     {"id": "kwanzaa", "name": "Kwanzaa", "line1": "Kwanzaa", "line2": "", "color": "#2dc653", "palette": "kwa", "frames": 4, "duration_days": 7, "default_enabled": False, "icon": "fireFlameCurved"},
@@ -329,12 +331,12 @@ ALL_HOLIDAYS = [
     {"id": "canadian_labour_day", "name": "Labour Day (Canada)", "line1": "Labour", "line2": "Day", "color": "#ffb703", "sprite": "labor_day", "palette": "lab", "frames": 4, "default_enabled": False, "icon": "hammer"},
     {"id": "chinese_new_year", "name": "Chinese New Year", "line1": "Chinese", "line2": "New Year", "color": "#ff4d6d", "palette": "cny", "frames": 4, "default_enabled": False, "icon": "dragon"},
     {"id": "moon_festival", "name": "Moon Festival (Mid-Autumn)", "line1": "Moon", "line2": "Festival", "color": "#ffd166", "palette": "moo", "frames": 4, "default_enabled": False, "icon": "moon"},
-    {"id": "eid_al_fitr", "name": "Eid al-Fitr", "line1": "Eid", "line2": "al-Fitr", "color": "#06d6a0", "palette": "efr", "frames": 4, "default_enabled": False, "icon": "calendar"},
-    {"id": "eid_al_adha", "name": "Eid al-Adha", "line1": "Eid", "line2": "al-Adha", "color": "#06d6a0", "palette": "ead", "frames": 4, "default_enabled": False, "icon": "calendar"},
+    {"id": "eid_al_fitr", "name": "Eid al-Fitr", "line1": "Eid", "line2": "al-Fitr", "day_of_lines": ["Eid", "Mubarak"], "color": "#06d6a0", "palette": "efr", "frames": 4, "default_enabled": False, "icon": "calendar"},
+    {"id": "eid_al_adha", "name": "Eid al-Adha", "line1": "Eid", "line2": "al-Adha", "day_of_lines": ["Eid", "Mubarak"], "color": "#06d6a0", "palette": "ead", "frames": 4, "default_enabled": False, "icon": "calendar"},
     {"id": "diwali", "name": "Diwali", "line1": "Diwali", "line2": "", "color": "#ff9e00", "palette": "diw", "frames": 4, "default_enabled": False, "icon": "fireFlameCurved"},
     {"id": "holi", "name": "Holi", "line1": "Holi", "line2": "", "color": "#ff006e", "palette": "hol", "frames": 4, "default_enabled": False, "icon": "calendar"},
     {"id": "rosh_hashanah", "name": "Rosh Hashanah", "line1": "Rosh", "line2": "Hashanah", "color": "#ffd166", "palette": "rsh", "frames": 4, "default_enabled": False, "icon": "appleWhole"},
-    {"id": "yom_kippur", "name": "Yom Kippur", "line1": "Yom", "line2": "Kippur", "color": "#90e0ef", "palette": "ykp", "frames": 4, "default_enabled": False, "icon": "calendar"},
+    {"id": "yom_kippur", "name": "Yom Kippur", "line1": "Yom", "line2": "Kippur", "day_of_lines": ["Yom", "Kippur", "Today"], "color": "#90e0ef", "palette": "ykp", "frames": 4, "default_enabled": False, "icon": "calendar"},
 ]
 
 # ==============================================================================
@@ -2949,10 +2951,10 @@ def render_holiday_card_frame(holiday, frame_idx, is_2x):
     celeb_day = holiday.get("celebration_day", 0)
 
     if days == 0:
-        if duration > 1 and celeb_day > 0:
+        if holiday.get("day_of_lines") != None:
+            greeting_lines = holiday["day_of_lines"]
+        elif duration > 1 and celeb_day > 0:
             greeting_lines = ["Happy", line1, "Day %d of %d" % (celeb_day, duration)]
-        elif line1 in ("Happy", "Merry"):
-            greeting_lines = [line1, line2] if line2 != "" else [line1]
         else:
             greeting_lines = ["Happy"]
             if line1 != "":
