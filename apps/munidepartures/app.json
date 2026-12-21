@@ -1,10 +1,9 @@
 {
   "id": "muni-departures",
-  "name": "Muni Departures",
-  "summary": "Shows upcoming SF Muni bus and train times.",
-  "description": "Displays real-time arrival info for selected Muni routes and stops in San Francisco. Configure with your chosen stop IDs to see the next departures.",
+  "name": "Muni Board",
+  "summary": "SF Muni arrivals for two stops",
+  "description": "Live San Francisco Muni arrivals for two stops. Find stops by searching a location; choose a Classic or Stacked layout, IN/OUT words or arrows, and stop or line names. Needs a free 511.org API key.",
   "author": "Bobby Schimm",
   "icon": "icon.png",
   "category": "Transit"
 }
-
