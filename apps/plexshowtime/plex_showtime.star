@@ -26,6 +26,9 @@ GET_TOP = 15
 FETCH_LIMIT = 100
 LIMIT_PARAMS = "X-Plex-Container-Start=0&X-Plex-Container-Size=" + str(FETCH_LIMIT)
 
+# How long to cache Tautulli's user list, so a new alias shows up within this time
+TAUTULLI_TTL_SECONDS = 300
+
 def main(config):
     plex_server_url = config.str("plex_server_url", "")
     plex_token = config.str("plex_token", "")
@@ -47,6 +50,9 @@ def main(config):
     show_username = config.bool("show_username", False)
     username_color = config.str("username_color", "#00BFFF")
     hide_not_available = config.bool("hide_not_available", False)
+    tautulli_url = config.str("tautulli_url", "")
+    tautulli_api_key = config.str("tautulli_api_key", "")
+    use_tautulli_alias = config.bool("use_tautulli_alias", False)
     hide_when_idle = config.bool("hide_when_idle", False)
     fit_screen = config.bool("fit_screen", True)
     debug_output = config.bool("debug_output", False)
@@ -112,12 +118,18 @@ def main(config):
         print("CONFIG - heading_color: " + heading_color)
         print("CONFIG - font_color: " + font_color)
         print("CONFIG - username_color: " + username_color)
+        print("CONFIG - tautulli_url: " + tautulli_url)
+        print("CONFIG - use_tautulli_alias: " + str(use_tautulli_alias))
         print("CONFIG - hide_when_idle: " + str(hide_when_idle))
         print("CONFIG - fit_screen: " + str(fit_screen))
 
-    return get_text(plex_server_url, plex_token, endpoint_map, debug_output, fit_screen, filter_movie, filter_tv, filter_music, show_heading, show_only_artwork, show_summary, vertical_scroll, show_username, username_color, show_start_time, timezone, hide_not_available, heading_color, font_color, ttl_seconds)
+    tautulli = None
+    if use_tautulli_alias and tautulli_url != "" and tautulli_api_key != "":
+        tautulli = {"url": tautulli_url, "api_key": tautulli_api_key}
 
-def get_text(plex_server_url, plex_token, endpoint_map, debug_output, fit_screen, filter_movie, filter_tv, filter_music, show_heading, show_only_artwork, show_summary, vertical_scroll, show_username, username_color, show_start_time, timezone, hide_not_available, heading_color, font_color, ttl_seconds):
+    return get_text(plex_server_url, plex_token, endpoint_map, debug_output, fit_screen, filter_movie, filter_tv, filter_music, show_heading, show_only_artwork, show_summary, vertical_scroll, show_username, username_color, show_start_time, timezone, hide_not_available, heading_color, font_color, ttl_seconds, tautulli)
+
+def get_text(plex_server_url, plex_token, endpoint_map, debug_output, fit_screen, filter_movie, filter_tv, filter_music, show_heading, show_only_artwork, show_summary, vertical_scroll, show_username, username_color, show_start_time, timezone, hide_not_available, heading_color, font_color, ttl_seconds, tautulli = None):
     # Beyond this point show_summary selects the vertical scroll layout;
     # include_summary decides whether the summary text is shown in it
     include_summary = show_summary
@@ -393,7 +405,7 @@ def get_text(plex_server_url, plex_token, endpoint_map, debug_output, fit_screen
                                 # Find the Plex user playing (or who played) the media
                                 username_text = ""
                                 if show_username and (endpoint_map["id"] == 1 or endpoint_map["id"] == 3):
-                                    username = get_username(metadata_list[random_index], base_url, debug_output, headerMap)
+                                    username = get_username(metadata_list[random_index], base_url, debug_output, headerMap, tautulli)
                                     if len(username) > 0:
                                         username_text = "by " + username
                                     if debug_output:
@@ -578,38 +590,111 @@ def get_start_time_text(metadata, endpoint_id, timezone):
         return start.format("3:04PM")
     return start.format("1/2 3:04PM")
 
-def get_username(metadata, base_url, debug_output, headerMap):
+def get_username(metadata, base_url, debug_output, headerMap, tautulli = None):
+    plex_user = get_plex_user(metadata, base_url, debug_output, headerMap)
+    if tautulli != None and (plex_user["id"] != "" or plex_user["name"] != ""):
+        result = get_tautulli_alias(tautulli, plex_user["id"], plex_user["name"], debug_output)
+        if len(result["alias"]) > 0:
+            return result["alias"]
+        if debug_output:
+            print("Tautulli alias not used: " + result["error"])
+
+            # Show why on the display too, since app logs can be hard to reach
+            return (plex_user["name"] + " (Tautulli: " + result["error"] + ")").strip()
+    return plex_user["name"]
+
+def get_tautulli_alias(tautulli, plex_id, plex_name, debug_output):
+    # Tautulli's friendly_name is the alias set in Tautulli; it equals the username when no alias is set
+    url = tautulli["url"].strip()
+    if url.endswith("/"):
+        url = url[0:len(url) - 1]
+    if not url.endswith("/api/v2"):
+        url = url + "/api/v2"
+
+    res = http.get(url, params = {"apikey": tautulli["api_key"], "cmd": "get_users"}, ttl_seconds = TAUTULLI_TTL_SECONDS)
+    if debug_output:
+        print("Tautulli get_users status: " + str(res.status_code))
+    if res.status_code != 200:
+        return {"alias": "", "error": "HTTP " + str(res.status_code)}
+
+    output = json.decode(res.body(), None)
+    if type(output) != "dict" or type(output.get("response")) != "dict":
+        return {"alias": "", "error": "not a Tautulli API response, check the URL"}
+    response = output["response"]
+    if response.get("result") != "success":
+        message = response.get("message")
+        return {"alias": "", "error": str(message) if message != None else "request failed"}
+    users = response.get("data", [])
+    if type(users) != "list":
+        return {"alias": "", "error": "unexpected user list"}
+
+    # Match the way Tautulli does: by Plex account ID, except for the server owner,
+    # who is account 1 on the Plex server but has their plex.tv ID in Tautulli.
+    if plex_id != "" and plex_id != "1":
+        for user in users:
+            if type(user) == "dict" and str(user.get("user_id", "")) == plex_id:
+                return {"alias": tautulli_friendly_name(user), "error": "no friendly name"}
+
+    if plex_name != "":
+        lower_name = plex_name.lower()
+        for user in users:
+            if type(user) != "dict":
+                continue
+            for key in ["username", "email"]:
+                value = user.get(key)
+                if type(value) == "string" and value.lower() == lower_name:
+                    return {"alias": tautulli_friendly_name(user), "error": "no friendly name"}
+
+    # The owner's title on the Plex server can differ from their username; Tautulli marks them as admin
+    if plex_id == "1":
+        for user in users:
+            if type(user) == "dict" and str(user.get("is_admin", "")) == "1":
+                return {"alias": tautulli_friendly_name(user), "error": "no friendly name"}
+
+    return {"alias": "", "error": ("no user " + plex_name + " id " + plex_id).replace("  ", " ")}
+
+def tautulli_friendly_name(user):
+    name = user.get("friendly_name")
+    if type(name) == "string" and len(name.strip()) > 0:
+        return name.strip()
+    return ""
+
+def get_plex_user(metadata, base_url, debug_output, headerMap):
     # Now playing sessions include the user directly
     user = metadata.get("User")
     if type(user) == "dict":
         title = user.get("title", "")
+        user_id = user.get("id")
+        user_id = "" if user_id == None else str(user_id)
         if type(title) == "string" and len(title.strip()) > 0:
-            return title.strip()
+            return {"name": title.strip(), "id": user_id}
 
     # History items only include an account ID, so look it up in the server's accounts
     account_id = metadata.get("accountID")
     if account_id == None:
-        return ""
+        return {"name": "", "id": ""}
+    account_id = str(account_id)
 
+    no_name = {"name": "", "id": account_id}
     accounts_content = get_data(base_url + "/accounts", debug_output, headerMap, 3600)
     if accounts_content == None:
-        return ""
+        return no_name
 
     accounts_output = json.decode(accounts_content, None)
     if type(accounts_output) != "dict":
-        return ""
+        return no_name
 
     accounts = accounts_output.get("MediaContainer", {}).get("Account", [])
     if type(accounts) != "list":
-        return ""
+        return no_name
 
     for account in accounts:
-        if type(account) == "dict" and str(account.get("id", "")) == str(account_id):
+        if type(account) == "dict" and str(account.get("id", "")) == account_id:
             name = account.get("name", "")
             if type(name) == "string":
-                return name.strip()
+                return {"name": name.strip(), "id": account_id}
 
-    return ""
+    return no_name
 
 def find_valid_image(metadata, base_url, debug_output, headerMap, show_summary, ttl_seconds):
     img = None
@@ -1128,17 +1213,17 @@ def get_schema():
                 default = False,
             ),
             schema.Toggle(
-                id = "hide_when_idle",
-                name = "Hide when nothing is playing",
-                desc = "Applies when 'Show playing' is on. While nothing matching the filters is playing, the Playing view is left out; if it is the only view enabled, the app is skipped in the rotation.",
-                icon = "eyeSlash",
-                default = False,
-            ),
-            schema.Toggle(
                 id = "show_username",
                 name = "Show username",
                 desc = "Show the Plex username of who is playing or played the media. Applies to playing and played.",
                 icon = "user",
+                default = False,
+            ),
+            schema.Toggle(
+                id = "hide_when_idle",
+                name = "Hide when nothing is playing",
+                desc = "Applies when 'Show playing' is on. While nothing matching the filters is playing, the Playing view is left out; if it is the only view enabled, the app is skipped in the rotation.",
+                icon = "eyeSlash",
                 default = False,
             ),
             schema.Text(
@@ -1147,6 +1232,28 @@ def get_schema():
                 desc = "Username color using Hex color codes. eg, `#00BFFF`.",
                 icon = "paintbrush",
                 default = "#00BFFF",
+            ),
+            schema.Text(
+                id = "tautulli_url",
+                name = "Tautulli URL",
+                desc = "Your Tautulli URL, eg `http://192.168.1.10:8181`. Optional; used for user aliases.",
+                icon = "globe",
+                default = "",
+            ),
+            schema.Text(
+                id = "tautulli_api_key",
+                name = "Tautulli API key",
+                desc = "Your Tautulli API key, from Settings > Web Interface in Tautulli.",
+                icon = "key",
+                default = "",
+                secret = True,
+            ),
+            schema.Toggle(
+                id = "use_tautulli_alias",
+                name = "Use Tautulli alias",
+                desc = "With 'Show username' on, show the user's Tautulli friendly name instead of their Plex username. Needs the Tautulli URL and API key.",
+                icon = "userTag",
+                default = False,
             ),
             schema.Toggle(
                 id = "hide_not_available",
