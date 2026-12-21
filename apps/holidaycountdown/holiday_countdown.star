@@ -16,6 +16,8 @@ load("time.star", "time")
 FRAME_DELAY_MS = 350
 SUBFRAMES_PER_HOLIDAY = 12  # LCM of 4 and 6 frames (4.2 seconds per holiday when cycling)
 DEFAULT_MAX_DAYS = 30
+MAX_ALLOWED_DAYS = 366
+MAX_TOTAL_FRAMES = 240  # Safety cap across all rotating holidays to keep memory/WebP size bounded
 HOLIDAY_SECONDS_OPTIONS = [2, 3, 5, 6, 8, 10, 15, 20, 30]
 
 # Rata Die (days since 0001-01-01 = 1) of Unix epoch (1970-01-01)
@@ -274,6 +276,7 @@ def calculate_holiday(holiday_def, now):
                 "frames": holiday_def["frames"],
                 "duration_days": duration,
                 "celebration_day": (today_rd - start_rd) + 1,
+                "day_of_lines": holiday_def.get("day_of_lines", None),
                 "days": 0,
                 "year": target_year,
             }
@@ -302,6 +305,7 @@ def calculate_holiday(holiday_def, now):
         "frames": holiday_def["frames"],
         "duration_days": duration,
         "celebration_day": 0,
+        "day_of_lines": holiday_def.get("day_of_lines", None),
         "days": best_days,
         "year": best_year,
     }
@@ -311,16 +315,16 @@ ALL_HOLIDAYS = [
     {"id": "new_years_day", "name": "New Year's Day", "line1": "New Year's", "line2": "Day", "color": "#ffd700", "palette": None, "frames": 4, "default_enabled": True, "icon": "champagneGlasses"},
     {"id": "valentines_day", "name": "Valentine's Day", "line1": "Valentine's", "line2": "Day", "line1_1x": "Valen-", "line2_1x": "tine's", "color": "#ff4d6d", "palette": "val", "frames": 4, "default_enabled": True, "icon": "heart"},
     {"id": "st_patricks_day", "name": "St. Patrick's Day", "line1": "St. Pat-", "line2": "rick's Day", "color": "#38b000", "palette": "stp", "frames": 4, "default_enabled": True, "icon": "clover"},
-    {"id": "easter", "name": "Easter", "line1": "Easter", "line2": "Sunday", "color": "#f3c68f", "palette": "eas", "frames": 4, "default_enabled": True, "icon": "egg"},
+    {"id": "easter", "name": "Easter", "line1": "Easter", "line2": "", "color": "#f3c68f", "palette": "eas", "frames": 4, "default_enabled": True, "icon": "egg"},
     {"id": "mothers_day", "name": "Mother's Day", "line1": "Mother's", "line2": "Day", "color": "#ff70a6", "palette": "mom", "frames": 4, "default_enabled": True, "icon": "heart"},
-    {"id": "memorial_day", "name": "Memorial Day", "line1": "Memorial", "line2": "Day", "color": "#4cc9f0", "palette": "usa", "frames": 4, "default_enabled": True, "icon": "flagUsa"},
+    {"id": "memorial_day", "name": "Memorial Day", "line1": "Memorial", "line2": "Day", "day_of_lines": ["Memorial", "Day", "Today"], "color": "#4cc9f0", "palette": "usa", "frames": 4, "default_enabled": True, "icon": "flagUsa"},
     {"id": "fathers_day", "name": "Father's Day", "line1": "Father's", "line2": "Day", "color": "#4895ef", "palette": "dad", "frames": 4, "default_enabled": True, "icon": "heart"},
     {"id": "fourth_of_july", "name": "4th of July", "line1": "4th of", "line2": "July", "color": "#ef233c", "palette": "usa", "frames": 4, "default_enabled": True, "icon": "flagUsa"},
     {"id": "labor_day", "name": "Labor Day (US)", "line1": "Labor", "line2": "Day", "color": "#ffb703", "palette": "lab", "frames": 4, "default_enabled": True, "icon": "hammer"},
-    {"id": "halloween", "name": "Halloween", "line1": "Happy", "line2": "Halloween", "color": "#fb8500", "palette": "hal", "frames": 4, "default_enabled": True, "icon": "ghost"},
-    {"id": "veterans_day", "name": "Veterans Day", "line1": "Veterans", "line2": "Day", "color": "#ffbe0b", "palette": "vet", "frames": 4, "default_enabled": True, "icon": "flagUsa"},
+    {"id": "halloween", "name": "Halloween", "line1": "Halloween", "line2": "", "color": "#fb8500", "palette": "hal", "frames": 4, "default_enabled": True, "icon": "ghost"},
+    {"id": "veterans_day", "name": "Veterans Day", "line1": "Veterans", "line2": "Day", "day_of_lines": ["Thank You", "Veterans"], "color": "#ffbe0b", "palette": "vet", "frames": 4, "default_enabled": True, "icon": "flagUsa"},
     {"id": "thanksgiving", "name": "Thanksgiving (US)", "line1": "Thanks-", "line2": "giving", "color": "#d97706", "palette": "thx", "frames": 4, "default_enabled": True, "icon": "calendar"},
-    {"id": "christmas", "name": "Christmas", "line1": "Merry", "line2": "Christmas", "color": "#2ec4b6", "palette": "xma", "frames": 6, "default_enabled": True, "icon": "gift"},
+    {"id": "christmas", "name": "Christmas", "line1": "Christmas", "line2": "", "day_of_lines": ["Merry", "Christmas"], "color": "#2ec4b6", "palette": "xma", "frames": 6, "default_enabled": True, "icon": "gift"},
     {"id": "new_years_eve", "name": "New Year's Eve", "line1": "New Year's", "line2": "Eve", "color": "#f72585", "palette": "nye", "frames": 6, "default_enabled": True, "icon": "champagneGlasses"},
     # Optional cultural & Canadian holidays (disabled by default)
     {"id": "kwanzaa", "name": "Kwanzaa", "line1": "Kwanzaa", "line2": "", "color": "#2dc653", "palette": "kwa", "frames": 4, "duration_days": 7, "default_enabled": False, "icon": "fireFlameCurved"},
@@ -329,12 +333,12 @@ ALL_HOLIDAYS = [
     {"id": "canadian_labour_day", "name": "Labour Day (Canada)", "line1": "Labour", "line2": "Day", "color": "#ffb703", "sprite": "labor_day", "palette": "lab", "frames": 4, "default_enabled": False, "icon": "hammer"},
     {"id": "chinese_new_year", "name": "Chinese New Year", "line1": "Chinese", "line2": "New Year", "color": "#ff4d6d", "palette": "cny", "frames": 4, "default_enabled": False, "icon": "dragon"},
     {"id": "moon_festival", "name": "Moon Festival (Mid-Autumn)", "line1": "Moon", "line2": "Festival", "color": "#ffd166", "palette": "moo", "frames": 4, "default_enabled": False, "icon": "moon"},
-    {"id": "eid_al_fitr", "name": "Eid al-Fitr", "line1": "Eid", "line2": "al-Fitr", "color": "#06d6a0", "palette": "efr", "frames": 4, "default_enabled": False, "icon": "calendar"},
-    {"id": "eid_al_adha", "name": "Eid al-Adha", "line1": "Eid", "line2": "al-Adha", "color": "#06d6a0", "palette": "ead", "frames": 4, "default_enabled": False, "icon": "calendar"},
+    {"id": "eid_al_fitr", "name": "Eid al-Fitr", "line1": "Eid", "line2": "al-Fitr", "day_of_lines": ["Eid", "Mubarak"], "color": "#06d6a0", "palette": "efr", "frames": 4, "default_enabled": False, "icon": "calendar"},
+    {"id": "eid_al_adha", "name": "Eid al-Adha", "line1": "Eid", "line2": "al-Adha", "day_of_lines": ["Eid", "Mubarak"], "color": "#06d6a0", "palette": "ead", "frames": 4, "default_enabled": False, "icon": "calendar"},
     {"id": "diwali", "name": "Diwali", "line1": "Diwali", "line2": "", "color": "#ff9e00", "palette": "diw", "frames": 4, "default_enabled": False, "icon": "fireFlameCurved"},
     {"id": "holi", "name": "Holi", "line1": "Holi", "line2": "", "color": "#ff006e", "palette": "hol", "frames": 4, "default_enabled": False, "icon": "calendar"},
     {"id": "rosh_hashanah", "name": "Rosh Hashanah", "line1": "Rosh", "line2": "Hashanah", "color": "#ffd166", "palette": "rsh", "frames": 4, "default_enabled": False, "icon": "appleWhole"},
-    {"id": "yom_kippur", "name": "Yom Kippur", "line1": "Yom", "line2": "Kippur", "color": "#90e0ef", "palette": "ykp", "frames": 4, "default_enabled": False, "icon": "calendar"},
+    {"id": "yom_kippur", "name": "Yom Kippur", "line1": "Yom", "line2": "Kippur", "day_of_lines": ["Yom", "Kippur", "Today"], "color": "#90e0ef", "palette": "ykp", "frames": 4, "default_enabled": False, "icon": "calendar"},
 ]
 
 # ==============================================================================
@@ -2949,10 +2953,10 @@ def render_holiday_card_frame(holiday, frame_idx, is_2x):
     celeb_day = holiday.get("celebration_day", 0)
 
     if days == 0:
-        if duration > 1 and celeb_day > 0:
+        if holiday.get("day_of_lines") != None:
+            greeting_lines = holiday["day_of_lines"]
+        elif duration > 1 and celeb_day > 0:
             greeting_lines = ["Happy", line1, "Day %d of %d" % (celeb_day, duration)]
-        elif line1 in ("Happy", "Merry"):
-            greeting_lines = [line1, line2] if line2 != "" else [line1]
         else:
             greeting_lines = ["Happy"]
             if line1 != "":
@@ -3114,8 +3118,12 @@ def main(config):
         for f in range(h["frames"]):
             frames.append(render_holiday_card_frame(h, f, is_2x))
     else:
+        is_capped = len(display_list) * subframes_per_holiday > MAX_TOTAL_FRAMES
+        capped_frames = MAX_TOTAL_FRAMES // len(display_list) if is_capped else subframes_per_holiday
         for h in display_list:
-            for f in range(subframes_per_holiday):
+            # Round to a multiple of the sprite's loop length so animations never cut mid-cycle
+            h_frames = round_to_loop(capped_frames, h["frames"], allow_round_up = not is_capped)
+            for f in range(h_frames):
                 frames.append(render_holiday_card_frame(h, f, is_2x))
 
     return render.Root(
@@ -3124,11 +3132,24 @@ def main(config):
     )
 
 def parse_max_days(value):
-    """Read the days-ahead setting, falling back to the default for anything that is not a whole number."""
+    """Read the days-ahead setting (0..MAX_ALLOWED_DAYS), falling back to the default if invalid."""
     value = (value or "").strip()
     if len(value) == 0 or not value.isdigit():
         return DEFAULT_MAX_DAYS
-    return int(value)
+    days = int(value)
+    if days > MAX_ALLOWED_DAYS:
+        return MAX_ALLOWED_DAYS
+    return days
+
+def round_to_loop(target_frames, loop_len, allow_round_up = True):
+    """Round frame count to a positive multiple of loop_len so animations never cut mid-cycle."""
+    if allow_round_up:
+        cycles = (target_frames + loop_len // 2) // loop_len
+    else:
+        cycles = target_frames // loop_len
+    if cycles < 1:
+        cycles = 1
+    return cycles * loop_len
 
 def get_subframes_per_holiday(value):
     """Convert the seconds-per-holiday setting to a frame count, keeping the original timing by default."""
@@ -3179,21 +3200,21 @@ def get_schema():
             schema.Text(
                 id = "max_days",
                 name = "Days Ahead",
-                desc = "How many days ahead to look when Only Show Nearby Holidays is on (default %d)." % DEFAULT_MAX_DAYS,
+                desc = "Whole number of days ahead (0-%d) to look when Only Show Nearby Holidays is on. Invalid values fall back to %d." % (MAX_ALLOWED_DAYS, DEFAULT_MAX_DAYS),
                 icon = "calendarWeek",
                 default = str(DEFAULT_MAX_DAYS),
             ),
             schema.Toggle(
                 id = "pin_day_of",
                 name = "Pin Holiday on the Day",
-                desc = "On the day of a holiday, show only that holiday instead of rotating through other nearby holidays.",
+                desc = "On the day of a holiday, show only that holiday instead of rotating through other nearby holidays. Only applies when Only Show Nearby Holidays is on; otherwise today's holiday is always pinned.",
                 icon = "thumbtack",
                 default = True,
             ),
             schema.Dropdown(
                 id = "holiday_seconds",
                 name = "Seconds Per Holiday",
-                desc = "How long each holiday is shown when several are rotating. The device's app display time still applies, so a long rotation may be cut short.",
+                desc = "Approximate seconds per holiday when several are rotating (rounded to finish each animation loop, and capped on large rotations). The device's app display time still applies.",
                 icon = "stopwatch",
                 default = "default",
                 options = seconds_options,
