@@ -1,8 +1,8 @@
 ---
 id: muni-departures
-name: Muni Departures
-summary: SF Muni Departures
-desc: Displays real-time arrival info for selected Muni routes and stops in San Francisco. Configure with your chosen stop IDs to see the next departures.
+name: Muni Board
+summary: SF Muni arrivals for two stops
+desc: Live San Francisco Muni arrivals for two stops, with route badges in Muni's colors, the stop and where each bus or train is headed, and minutes until the next three arrivals. Find stops by searching a location in settings. Choose a Classic or Stacked layout, IN/OUT words or arrows, and stop or line names. Needs a free 511.org API key.
 author: Bobby Schimm
 fileName: muni_departures.star
 packageName: munidepartures

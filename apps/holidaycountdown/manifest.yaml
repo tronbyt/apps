@@ -2,7 +2,7 @@
 id: holidaycountdown
 name: Holiday Countdown
 summary: Countdown to upcoming holidays
-desc: Shows the next upcoming holiday, cycles holidays within 7 days, or celebrates the day of. Includes toggles for US, Canadian, and cultural holidays.
+desc: Shows the next upcoming holidays, cycles holidays within a set number of days, and/or celebrates the day of. Includes toggles for US, Canadian, and cultural holidays.
 author: zandif
 fileName: holiday_countdown.star
 packageName: holidaycountdown
