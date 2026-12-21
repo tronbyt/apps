@@ -13,10 +13,11 @@ load("render.star", "render")
 BACKGROUND_IMAGE = BACKGROUND_IMAGE_ASSET.readall()
 
 def get_current_song(ttl_seconds = 30):
-    url = "https://jukebox.lighting/jukebox/status.json?chat_id=-1001672416970"
+    url = "https://noderunnersradio.com/api/nowplaying"
     response = http.get(url = url, ttl_seconds = ttl_seconds)
     if response.status_code == 200:
-        return response.json()["title"]
+        json = response.json()["now_playing"]
+        return json["artist"] + " - " + json["title"]
     return "OFFLINE"
 
 def metronome():
