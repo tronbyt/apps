@@ -47,6 +47,7 @@ def main(config):
     show_username = config.bool("show_username", False)
     username_color = config.str("username_color", "#00BFFF")
     hide_not_available = config.bool("hide_not_available", False)
+    hide_when_idle = config.bool("hide_when_idle", False)
     fit_screen = config.bool("fit_screen", True)
     debug_output = config.bool("debug_output", False)
 
@@ -59,7 +60,12 @@ def main(config):
 
     plex_endpoints = []
 
-    if show_playing == True:
+    # With "Hide when nothing is playing", leave Playing out of the rotation while nothing is playing
+    playing_idle = False
+    if show_playing and hide_when_idle and plex_server_url != "" and plex_token != "":
+        playing_idle = nothing_playing(plex_server_url, plex_token, filter_movie, filter_tv, filter_music, debug_output, ttl_seconds)
+
+    if show_playing == True and not playing_idle:
         plex_endpoints.append({"title": "Playing", "endpoint": "/status/sessions", "id": 1})
 
     if show_added == True:
@@ -70,6 +76,12 @@ def main(config):
 
     if show_library == True:
         plex_endpoints.append({"title": "Library", "endpoint": "/library/sections", "id": 4})
+
+    # Playing was the only view and nothing is playing: render nothing so the app is skipped
+    if playing_idle and len(plex_endpoints) == 0:
+        if debug_output:
+            print("Nothing playing, skipping render")
+        return []
 
     endpoint_map = {"title": "None", "endpoint": "", "id": 0}
     if len(plex_endpoints) > 0:
@@ -100,6 +112,7 @@ def main(config):
         print("CONFIG - heading_color: " + heading_color)
         print("CONFIG - font_color: " + font_color)
         print("CONFIG - username_color: " + username_color)
+        print("CONFIG - hide_when_idle: " + str(hide_when_idle))
         print("CONFIG - fit_screen: " + str(fit_screen))
 
     return get_text(plex_server_url, plex_token, endpoint_map, debug_output, fit_screen, filter_movie, filter_tv, filter_music, show_heading, show_only_artwork, show_summary, vertical_scroll, show_username, username_color, show_start_time, timezone, hide_not_available, heading_color, font_color, ttl_seconds)
@@ -236,20 +249,7 @@ def get_text(plex_server_url, plex_token, endpoint_map, debug_output, fit_screen
                             else:
                                 m_list = output["MediaContainer"]["Metadata"]
                                 for metadata in m_list:
-                                    keys = metadata.keys()
-                                    is_clip = False
-                                    for key in keys:
-                                        if key == "subtype" and metadata["subtype"] == "clip":
-                                            is_clip = True
-                                            break
-
-                                    if filter_movie and metadata["type"] == "movie" and is_clip == False:
-                                        metadata_list.append(metadata)
-                                    if filter_tv and is_clip:
-                                        metadata_list.append(metadata)
-                                    if filter_music and (metadata["type"] == "album" or metadata["type"] == "track" or metadata["type"] == "artist"):
-                                        metadata_list.append(metadata)
-                                    if filter_tv and (metadata["type"] == "season" or metadata["type"] == "episode" or metadata["type"] == "show"):
+                                    if matches_filters(metadata, filter_movie, filter_tv, filter_music):
                                         metadata_list.append(metadata)
                                     if endpoint_map["id"] != 4 and len(metadata_list) > GET_TOP:
                                         break
@@ -516,6 +516,45 @@ def get_text(plex_server_url, plex_token, endpoint_map, debug_output, fit_screen
             display_message_string = "Check API URL & key for " + endpoint_map["title"]
 
     return display_message(debug_output, [{"message": display_message_string, "color": "#FF0000"}])
+
+def matches_filters(metadata, filter_movie, filter_tv, filter_music):
+    media_type = metadata.get("type", "")
+    is_clip = metadata.get("subtype", "") == "clip"
+    if filter_movie and media_type == "movie" and not is_clip:
+        return True
+    if filter_tv and (is_clip or media_type == "season" or media_type == "episode" or media_type == "show"):
+        return True
+    if filter_music and (media_type == "album" or media_type == "track" or media_type == "artist"):
+        return True
+    return False
+
+def nothing_playing(plex_server_url, plex_token, filter_movie, filter_tv, filter_music, debug_output, ttl_seconds):
+    base_url = plex_server_url
+    if base_url.endswith("/"):
+        base_url = base_url[0:len(base_url) - 1]
+
+    headerMap = {"Accept": "application/json", "X-Plex-Token": plex_token}
+    content = get_data(base_url + "/status/sessions", debug_output, headerMap, ttl_seconds)
+    if content == None:
+        # Let the normal path report the error rather than hiding the app
+        return False
+
+    output = json.decode(content, None)
+    if type(output) != "dict" or type(output.get("MediaContainer")) != "dict":
+        return False
+
+    sessions = output["MediaContainer"].get("Metadata", [])
+    if type(sessions) != "list":
+        sessions = []
+
+    # Only sessions the Playing view would show count, so a filtered-out stream doesn't keep the app in the rotation
+    for metadata in sessions:
+        if type(metadata) == "dict" and matches_filters(metadata, filter_movie, filter_tv, filter_music):
+            return False
+
+    if debug_output:
+        print("Nothing playing that matches the filters (" + str(len(sessions)) + " session(s) in total)")
+    return True
 
 def get_start_time_text(metadata, endpoint_id, timezone):
     start = None
@@ -1086,6 +1125,13 @@ def get_schema():
                 name = "Show playing",
                 desc = "Show now playing.",
                 icon = "play",
+                default = False,
+            ),
+            schema.Toggle(
+                id = "hide_when_idle",
+                name = "Hide when nothing is playing",
+                desc = "Applies when 'Show playing' is on. While nothing matching the filters is playing, the Playing view is left out; if it is the only view enabled, the app is skipped in the rotation.",
+                icon = "eyeSlash",
                 default = False,
             ),
             schema.Toggle(
