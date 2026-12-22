@@ -13,6 +13,23 @@ load("xpath.star", "xpath")  #XPath Expressions to read XML RSS Feed
 
 CACHE_TTL_SECONDS = 86400  #1 Day
 
+IS_2X = canvas.is2x()
+SCALE = 2 if IS_2X else 1
+
+LINE_HEIGHT = 8 * SCALE
+MARQUEE_WIDTH = 64 * SCALE
+HEADER_OFFSET = 15 * SCALE
+
+# CHAR_WIDTH is FONT's (approximate) character width, used to offset the
+# start of each marquee.
+FONT = "terminus-16" if IS_2X else "5x8"
+CHAR_WIDTH = 8 if IS_2X else 5
+INSTRUCTIONS_FONT = "terminus-16" if IS_2X else "tb-8"
+
+# render.Text clips at 1000px, which a long line in a 2x font passes, so on 2x
+# a line is drawn as a row of TEXT_CHUNK-character pieces.
+TEXT_CHUNK = 50
+
 BRANCH_OPTIONS = [
     schema.Option(value = "air-force", display = "Air Force"),
     schema.Option(value = "army", display = "Army"),
@@ -126,9 +143,9 @@ def is_square():
     w, h = canvas.size()
     return h == w
 
-# A header line and HEADLINES headlines, each an 8px marquee: three on a
-# 64x32 panel, seven on a 64x64 one.
-HEADLINES = (canvas.height() - 8) // 8
+# A header line and HEADLINES headlines, each a LINE_HEIGHT marquee: three on
+# a 64x32 panel, seven on a 64x64 one.
+HEADLINES = (canvas.height() - LINE_HEIGHT) // LINE_HEIGHT
 
 def main(config):
     selected_branch = config.get("branch", BRANCH_OPTIONS[6].value)
@@ -227,22 +244,23 @@ def main(config):
     # the headlines laid end to end, and with seven of them that is more than
     # a Raspberry Pi can render inside the server's deadline -- so on a
     # square panel every headline starts with the first, and the animation
-    # is only as long as the longest one.
-    chain = not is_square()
+    # is only as long as the longest one. A 2x canvas does the same: its
+    # wider text would take chained headlines past pixlet's frame limit.
+    chain = not is_square() and not IS_2X
     lines = [
         render.Marquee(
-            width = 64,
-            offset_start = 15,
-            child = render.Text(header, color = colors[4], font = "5x8"),
+            width = MARQUEE_WIDTH,
+            offset_start = HEADER_OFFSET,
+            child = render.Text(header, color = colors[4], font = FONT),
         ),
     ]
     chars_above = 0
     for i in range(HEADLINES):
-        offset = len(header) * 5 if (i == 0 or not chain) else chars_above * 5
+        offset = len(header) * CHAR_WIDTH if (i == 0 or not chain) else chars_above * CHAR_WIDTH
         lines.append(render.Marquee(
-            width = 64,
+            width = MARQUEE_WIDTH,
             offset_start = offset,
-            child = render.Text(display_text_lines[i], color = colors[i % 4], font = "5x8"),
+            child = long_text(display_text_lines[i], colors[i % 4], FONT),
         ))
         chars_above += len(display_text_lines[i])
 
@@ -276,33 +294,44 @@ def show_instructions_screen(colors, delay):
     instructions_2 = "The color display is based on the color palette of the branch of the news being presented. 3 random headlines will be presented at a time."
     instructions_3 = "To get more information on the artice titles presented, go to Military.com. "
 
+    # On a 2x canvas the lines start together, as the headlines do (see main).
     return render.Root(
         render.Column(
             children = [
                 render.Marquee(
-                    width = 64,
-                    offset_start = 15,
-                    child = render.Text(header, color = colors[4], font = "5x8"),
+                    width = MARQUEE_WIDTH,
+                    offset_start = HEADER_OFFSET,
+                    child = render.Text(header, color = colors[4], font = FONT),
                 ),
                 render.Marquee(
-                    width = 64,
-                    offset_start = len(header) * 5,
-                    child = render.Text(instructions_1, color = colors[0]),
+                    width = MARQUEE_WIDTH,
+                    offset_start = len(header) * CHAR_WIDTH,
+                    child = long_text(instructions_1, colors[0], INSTRUCTIONS_FONT),
                 ),
                 render.Marquee(
-                    offset_start = len(instructions_1) * 5,
-                    width = 64,
-                    child = render.Text(instructions_2, color = colors[1]),
+                    offset_start = len(header) * CHAR_WIDTH if IS_2X else len(instructions_1) * CHAR_WIDTH,
+                    width = MARQUEE_WIDTH,
+                    child = long_text(instructions_2, colors[1], INSTRUCTIONS_FONT),
                 ),
                 render.Marquee(
-                    offset_start = (len(instructions_2) + len(instructions_1)) * 5,
-                    width = 64,
-                    child = render.Text(instructions_3, color = colors[2]),
+                    offset_start = len(header) * CHAR_WIDTH if IS_2X else (len(instructions_2) + len(instructions_1)) * CHAR_WIDTH,
+                    width = MARQUEE_WIDTH,
+                    child = long_text(instructions_3, colors[2], INSTRUCTIONS_FONT),
                 ),
             ],
         ),
         show_full_animation = True,
         delay = delay,
+    )
+
+def long_text(content, color, font):
+    if not IS_2X:
+        return render.Text(content, color = color, font = font)
+    return render.Row(
+        children = [
+            render.Text(content[i:i + TEXT_CHUNK], color = color, font = font)
+            for i in range(0, len(content), TEXT_CHUNK)
+        ],
     )
 
 def randomize(min, max):
