@@ -1,0 +1,15 @@
+---
+id: nano-price
+name: Nano Price
+summary: Nano (XNO) price and 24h chart
+desc: Shows the current price of Nano (XNO) in USD, EUR, GBP, CAD, AUD or satoshis, its change over the last 24 hours and a chart of that day. Data from CoinGecko, one request per refresh, cached for 10 minutes.
+author: dhyabi2
+fileName: nanoprice.star
+packageName: nanoprice
+recommendedInterval: 10
+supports2x: true
+category: finance
+tags:
+  - crypto
+  - finance
+  - nano
