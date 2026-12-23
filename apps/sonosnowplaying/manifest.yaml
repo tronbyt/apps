@@ -8,6 +8,7 @@ fileName: sonos_now_playing.star
 packageName: sonosnowplaying
 recommendedInterval: 1
 supports64x64: true
+supports2x: true
 category: entertainment
 tags:
   - music
