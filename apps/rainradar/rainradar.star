@@ -20,6 +20,14 @@ ALERTS_TTL = 300
 EARTH_HALF = 20037508.342789244
 IMAGE_URL = "%s%s/256/%d/%s/%s/%d/1_1.png"
 
+# 2x panels show the same map area at twice the detail. Square panels are
+# not 2x; they keep the 64x32 block, centred.
+SCALE = 2 if canvas.is2x() else 1
+BLOCK_W = 64 * SCALE
+BLOCK_H = 32 * SCALE
+HUD_FONT = "terminus-12" if SCALE == 2 else "tom-thumb"
+HUD_HEIGHT = 7 * SCALE
+
 DEFAULT_LOCATION = """{
     "lat": "29.7604",
     "lng": "-95.3698",
@@ -76,39 +84,45 @@ def main(config):
     # Hold the latest scan a beat so the current picture is readable.
     anim_children = images + [images[-1], images[-1]]
 
-    marker_w = _marker(32, 16, marker_style)
+    # The alert marquee moves one pixel per frame, so at 2x run frames twice
+    # as fast and show each scan for two of them to keep the radar's timing.
+    if SCALE == 2:
+        anim_children = [frame for frame in anim_children for _ in range(2)]
+        delay = delay // 2
+
+    marker_w = _marker(BLOCK_W // 2, BLOCK_H // 2, marker_style)
     stack_children = [
-        render.Box(width = 64, height = 32, color = "#020617"),
+        render.Box(width = BLOCK_W, height = BLOCK_H, color = "#020617"),
         _satellite_crop(loc["lat"], loc["lng"], zoom),
         render.Animation(children = anim_children),
     ]
     if marker_w:
         stack_children.append(marker_w)
     if alert_text:
-        stack_children.append(render.Box(width = 64, height = 1, color = "#EF4444"))
-        stack_children.append(render.Padding(pad = (0, 31, 0, 0), child = render.Box(width = 64, height = 1, color = "#EF4444")))
-        stack_children.append(render.Box(width = 1, height = 32, color = "#EF4444"))
-        stack_children.append(render.Padding(pad = (63, 0, 0, 0), child = render.Box(width = 1, height = 32, color = "#EF4444")))
+        stack_children.append(render.Box(width = BLOCK_W, height = SCALE, color = "#EF4444"))
+        stack_children.append(render.Padding(pad = (0, BLOCK_H - SCALE, 0, 0), child = render.Box(width = BLOCK_W, height = SCALE, color = "#EF4444")))
+        stack_children.append(render.Box(width = SCALE, height = BLOCK_H, color = "#EF4444"))
+        stack_children.append(render.Padding(pad = (BLOCK_W - SCALE, 0, 0, 0), child = render.Box(width = SCALE, height = BLOCK_H, color = "#EF4444")))
 
     return render.Root(
         delay = delay,
         max_age = 600,
         # Centre the block on the square (64x64); other panels unchanged.
-        child = (render.Box(width = canvas.width(), height = canvas.height(), child = render.Box(width = 64, height = 32, child = render.Stack(children = stack_children)))) if is_square() else render.Box(width = 64, height = 32, child = render.Stack(children = stack_children)),
+        child = (render.Box(width = canvas.width(), height = canvas.height(), child = render.Box(width = BLOCK_W, height = BLOCK_H, child = render.Stack(children = stack_children)))) if is_square() else render.Box(width = BLOCK_W, height = BLOCK_H, child = render.Stack(children = stack_children)),
     )
 
 def _hud_frame(radar, label, stamp, alert_text):
     right = stamp if stamp else "RADAR"
     if alert_text:
         left = render.Marquee(
-            width = 40,
-            child = render.Text(alert_text, font = "tom-thumb", color = "#FCA5A5"),
+            width = 40 * SCALE,
+            child = render.Text(alert_text, font = HUD_FONT, color = "#FCA5A5"),
         )
     else:
-        left = render.Text(label, font = "tom-thumb", color = "#86EFAC")
+        left = render.Text(label, font = HUD_FONT, color = "#86EFAC")
     return render.Box(
-        width = 64,
-        height = 32,
+        width = BLOCK_W,
+        height = BLOCK_H,
         child = render.Stack(
             children = [
                 radar,
@@ -117,19 +131,19 @@ def _hud_frame(radar, label, stamp, alert_text):
                     main_align = "start",
                     children = [
                         render.Padding(
-                            pad = (1, 1, 1, 0),
+                            pad = (SCALE, SCALE, SCALE, 0),
                             child = render.Box(
-                                height = 7,
+                                height = HUD_HEIGHT,
                                 color = "#0001",
                                 child = render.Padding(
-                                    pad = (1, 0, 1, 0),
+                                    pad = (SCALE, 0, SCALE, 0),
                                     child = render.Row(
                                         expanded = True,
                                         main_align = "space_between",
                                         cross_align = "center",
                                         children = [
                                             left,
-                                            render.Text(right, font = "tom-thumb", color = "#E5E7EB"),
+                                            render.Text(right, font = HUD_FONT, color = "#E5E7EB"),
                                         ],
                                     ),
                                 ),
@@ -154,25 +168,26 @@ def _marker(px, py, style):
         return None
     color = MARKER_COLORS[style]
 
-    left = px - 1
-    top = py - 1
+    size = 3 * SCALE
+    left = px - size // 2
+    top = py - size // 2
     if left < 0:
         left = 0
-    if top < 7:
-        top = 7
+    if top < HUD_HEIGHT:
+        top = HUD_HEIGHT
 
     return render.Padding(
         pad = (left, top, 0, 0),
         child = render.Stack(
             children = [
-                render.Box(width = 3, height = 3, color = "#00000088"),
+                render.Box(width = size, height = size, color = "#00000088"),
                 render.Padding(
-                    pad = (1, 0, 0, 0),
-                    child = render.Box(width = 1, height = 3, color = color),
+                    pad = (SCALE, 0, 0, 0),
+                    child = render.Box(width = SCALE, height = size, color = color),
                 ),
                 render.Padding(
-                    pad = (0, 1, 0, 0),
-                    child = render.Box(width = 3, height = 1, color = color),
+                    pad = (0, SCALE, 0, 0),
+                    child = render.Box(width = size, height = SCALE, color = color),
                 ),
             ],
         ),
@@ -190,10 +205,11 @@ def _fmt_coord(value):
     frac_s = ("0000" + str(frac))[-4:]
     return sign + str(whole) + "." + frac_s
 
-def _crop64(src):
+def _crop(src):
+    # Scale the square map to the block's width and keep its middle rows.
     return render.Padding(
-        pad = (0, -16, 0, 0),
-        child = render.Image(src = src, width = 64, height = 64),
+        pad = (0, -(BLOCK_W - BLOCK_H) // 2, 0, 0),
+        child = render.Image(src = src, width = BLOCK_W, height = BLOCK_W),
     )
 
 def _radar_widget(host, path, zoom, lat, lng, color):
@@ -201,7 +217,7 @@ def _radar_widget(host, path, zoom, lat, lng, color):
     tile = http.get(url, ttl_seconds = TILE_TTL)
     if tile.status_code != 200 or not tile.body():
         return None
-    return _crop64(tile.body())
+    return _crop(tile.body())
 
 def _web_mercator(lat, lng, zoom):
     n = math.pow(2.0, zoom)
@@ -217,15 +233,15 @@ def _satellite_crop(lat, lng, zoom):
     ymin = my - half
     xmax = mx + half
     ymax = my + half
-    url = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=%f,%f,%f,%f&bboxSR=3857&imageSR=3857&size=64,64&format=jpg&f=image" % (xmin, ymin, xmax, ymax)
+    url = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=%f,%f,%f,%f&bboxSR=3857&imageSR=3857&size=%d,%d&format=jpg&f=image" % (xmin, ymin, xmax, ymax, BLOCK_W, BLOCK_W)
     res = http.get(
         url,
         ttl_seconds = BASEMAP_TTL,
         headers = {"User-Agent": "RainRadar-Pixlet/1.0 (personal)"},
     )
     if res.status_code != 200 or not res.body():
-        return render.Box(width = 64, height = 32, color = "#020617")
-    return _crop64(res.body())
+        return render.Box(width = BLOCK_W, height = BLOCK_H, color = "#020617")
+    return _crop(res.body())
 
 def _nws_alert(lat, lng):
     url = "https://api.weather.gov/alerts/active?point=%s,%s&status=actual" % (
@@ -371,8 +387,8 @@ def _error(msg):
                 main_align = "center",
                 cross_align = "center",
                 children = [
-                    render.Text("RADAR", font = "tom-thumb", color = "#F87171"),
-                    render.Text(msg, font = "tom-thumb", color = "#E5E7EB"),
+                    render.Text("RADAR", font = HUD_FONT, color = "#F87171"),
+                    render.Text(msg, font = HUD_FONT, color = "#E5E7EB"),
                 ],
             ),
         ))) if is_square() else render.Box(
@@ -381,8 +397,8 @@ def _error(msg):
                 main_align = "center",
                 cross_align = "center",
                 children = [
-                    render.Text("RADAR", font = "tom-thumb", color = "#F87171"),
-                    render.Text(msg, font = "tom-thumb", color = "#E5E7EB"),
+                    render.Text("RADAR", font = HUD_FONT, color = "#F87171"),
+                    render.Text(msg, font = HUD_FONT, color = "#E5E7EB"),
                 ],
             ),
         ),
