@@ -8,11 +8,16 @@ Thanks: @saltedlolly as this is based on the digibyteprice app.
 
 load("encoding/json.star", "json")
 load("http.star", "http")
+load("humanize.star", "humanize")
 load("math.star", "math")
-load("render.star", "render")
+load("render.star", "canvas", "render")
 load("schema.star", "schema")
 
 URL_COINGECKO_PRICE = "https://api.coingecko.com/api/v3/coins/{}?localization=false&tickers=false&community_data=false&developer_data=false"
+URL_COINGECKO_CHART = "https://api.coingecko.com/api/v3/coins/{}/market_chart?vs_currency={}&days=1"
+
+CHANGE_UP_COLOR = "#2ecc71"
+CHANGE_DOWN_COLOR = "#e74c3c"
 
 SELECTED_CURRENCY_NONE = "[none]"
 CURRENCY_SYMBOL_SETTINGS = ("left", "right", "hidden")
@@ -22,6 +27,8 @@ DEFAULT_FIRST_CURRENCY = "usd"
 DEFAULT_SECOND_CURRENCY = "eth"
 DEFAULT_CURRENCY_SYMBOL_SETTING = CURRENCY_SYMBOL_SETTINGS[0]
 DEFAULT_CURRENCY_CODE_SETTING = True
+DEFAULT_SHOW_CHANGE = False
+DEFAULT_SHOW_CHART = False
 
 SCHEMA_ID_COIN_ID = "coin_id"
 SCHEMA_ID_FIRST_CURRENCY = "first_currency"
@@ -30,6 +37,8 @@ SCHEMA_ID_FIRST_CURRENCY_SYMBOL_SETTING = "first_currency_symbol_setting"
 SCHEMA_ID_FIRST_CURRENCY_CODE_SETTING = "first_currency_code_setting"
 SCHEMA_ID_SECOND_CURRENCY_SYMBOL_SETTING = "second_currency_symbol_setting"
 SCHEMA_ID_SECOND_CURRENCY_CODE_SETTING = "second_currency_code_setting"
+SCHEMA_ID_SHOW_CHANGE = "show_24h_change"
+SCHEMA_ID_SHOW_CHART = "show_24h_chart"
 
 SCHEMA_DESC_COIN_ID = "The name of the cryptocurrency to display."
 SCHEMA_DESC_CURRENCY = "Choose another currency to display the price in. Select [NONE] to hide."
@@ -103,6 +112,20 @@ def get_schema():
                 icon = "toggleOn",
                 default = DEFAULT_CURRENCY_CODE_SETTING,
             ),
+            schema.Toggle(
+                id = SCHEMA_ID_SHOW_CHANGE,
+                name = "Show 24h Change",
+                desc = "Show the price change over the last 24 hours in Currency A (USD if none), green when up and red when down.",
+                icon = "arrowTrendUp",
+                default = DEFAULT_SHOW_CHANGE,
+            ),
+            schema.Toggle(
+                id = SCHEMA_ID_SHOW_CHART,
+                name = "Show 24h Chart",
+                desc = "Draw the price over the last 24 hours in Currency A (USD if none) along the bottom. Uses one more CoinGecko request per refresh.",
+                icon = "chartLine",
+                default = DEFAULT_SHOW_CHART,
+            ),
         ],
     )
 
@@ -119,6 +142,12 @@ def main(config):
     second_currency = config.get(SCHEMA_ID_SECOND_CURRENCY, DEFAULT_SECOND_CURRENCY)
     second_currency_symbol_setting = config.get(SCHEMA_ID_SECOND_CURRENCY_SYMBOL_SETTING, DEFAULT_CURRENCY_SYMBOL_SETTING)
     second_currency_code_bool = config.bool(SCHEMA_ID_SECOND_CURRENCY_CODE_SETTING, DEFAULT_CURRENCY_CODE_SETTING)
+
+    show_change = config.bool(SCHEMA_ID_SHOW_CHANGE, DEFAULT_SHOW_CHANGE)
+    show_chart = config.bool(SCHEMA_ID_SHOW_CHART, DEFAULT_SHOW_CHART)
+
+    # The change and the chart are in Currency A, or USD when it is hidden
+    trend_currency = first_currency if first_currency != SELECTED_CURRENCY_NONE else DEFAULT_FIRST_CURRENCY
 
     # Get coin data for selected coin from CoinGecko
     coin_data = get_json_from_cache_or_http(URL_COINGECKO_PRICE.format(coin_id), ttl_seconds = 600)
@@ -178,6 +207,12 @@ def main(config):
         )
         display_vec.append(display_second_currency_price)
 
+    # Setup 24h change, colored by direction
+    if show_change:
+        change = coin_data["market_data"].get("price_change_percentage_24h_in_currency", {}).get(trend_currency)
+        if change != None:
+            display_vec.append(format_change(float(change)))
+
     # get coin image
     coin_image_url = coin_data["image"]["large"]
     coin_image = get_body_from_cache_or_http(coin_image_url, ttl_seconds = 86400)
@@ -203,16 +238,75 @@ def main(config):
         )
         row_children.append(row_price)
 
-    return render.Root(
-        child = render.Box(
-            render.Row(
-                expanded = True,
-                main_align = "space_evenly",
-                cross_align = "center",
-                children = row_children,
-            ),
-        ),
+    price_row = render.Row(
+        expanded = True,
+        main_align = "space_evenly",
+        cross_align = "center",
+        children = row_children,
     )
+
+    # 24h chart along the bottom, a third of the display high
+    width, height = canvas.size()
+    chart_height = height // 3
+    points = chart_points(day_prices(coin_id, trend_currency), width) if show_chart else None
+    if points:
+        return render.Root(
+            child = render.Column(
+                children = [
+                    render.Box(height = height - chart_height, child = price_row),
+                    render.Plot(
+                        data = points,
+                        width = width,
+                        height = chart_height,
+                        color = CHANGE_UP_COLOR,
+                        color_inverted = CHANGE_DOWN_COLOR,
+                        fill = True,
+                        fill_color = "#0f3d22",
+                        fill_color_inverted = "#4a1612",
+                    ),
+                ],
+            ),
+        )
+
+    return render.Root(
+        child = render.Box(price_row),
+    )
+
+def format_change(change):
+    color = CHANGE_UP_COLOR if change >= 0 else CHANGE_DOWN_COLOR
+    sign = "+" if change >= 0 else "-"
+    return render.Text("%s%s%%" % (sign, humanize.float("#,###.#", abs(change))), font = "CG-pixel-3x5-mono", color = color)
+
+def day_prices(coin_id, currency):
+    """The last 24 hours of prices, oldest first, or None."""
+    chart_data = get_json_from_cache_or_http(URL_COINGECKO_CHART.format(coin_id, currency), ttl_seconds = 600)
+    if chart_data == None:
+        return None
+    prices = [p[1] for p in chart_data.get("prices", []) if len(p) == 2 and p[1] != None]
+    if len(prices) < 2:
+        return None
+    return prices
+
+def chart_points(prices, columns):
+    """Average the day's prices into one point per pixel column.
+
+    Plot draws around y = 0, so each point is relative to the first price:
+    a rise is drawn above the axis and a fall below it.
+    """
+    if not prices:
+        return None
+    first = prices[0]
+    n = len(prices)
+    buckets = min(columns, n)
+    points = []
+    for i in range(buckets):
+        start = i * n // buckets
+        end = max((i + 1) * n // buckets, start + 1)
+        total = 0.0
+        for price in prices[start:end]:
+            total += price
+        points.append((float(i), float(total / (end - start) - first)))
+    return points
 
 def coin_search(pattern):
     search_results = []
