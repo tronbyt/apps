@@ -6,7 +6,7 @@ desc: A mechanical split-flap clock that shuffles through characters to show the
 author: Brombomb
 fileName: split_flap_clock.star
 packageName: splitflapclock
-recommendedInterval: 1
+recommendedInterval: 0
 supports2x: true
 category: clocks
 tags:

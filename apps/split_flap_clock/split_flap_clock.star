@@ -27,9 +27,11 @@ WORD_COLS = 9
 TRANSITION_FRAMES, HOLD_FRAMES = 150, 100  # Longer hold for clock, longer transition to prevent snapping
 CYCLE_FRAMES = TRANSITION_FRAMES + HOLD_FRAMES
 
-# Flip Once: 700 frames at 50ms is 35s. The server cuts the animation at the app's
-# display time, so any slot up to 35s gets one flip followed by a still board.
-ONCE_FRAMES = 700
+# Every image runs 700 frames at 50ms, 35s. The server cuts the animation at the app's
+# display time, so with Flip Once any slot up to 35s gets one flip and then a still
+# board, and a minute change inside the slot gets its own flip at the right moment.
+FRAME_MS = 50
+TOTAL_FRAMES = 700
 
 # Time in words, after Word Clock's American English tables.
 NUMBERS = [
@@ -177,15 +179,14 @@ def color_spaces(line):
         processed += COLOR_CHARS[random.number(0, 7)] if c == " " else c
     return processed
 
-def prepare_word_message(config):
-    lines = layout_words(word_time(time.now(), config.get("word_style", "basic") == "random"), WORD_COLS, ROWS)
+def prepare_word_message(config, now):
+    lines = layout_words(word_time(now, config.get("word_style", "basic") == "random"), WORD_COLS, ROWS)
     message = ""
     for line in lines:
         message += color_spaces(line) if use_colors(config) else line
     return message
 
-def prepare_clock_message(config):
-    now = time.now()
+def prepare_clock_message(config, now):
     t_str = now.format("15:04" if config.bool("24h") else "3:04")
 
     line1 = now.format("Jan 02").upper()
@@ -211,7 +212,22 @@ def main(config):
 
     mono = config.get("theme", "classic") == "bw"
     char_set = MONO_CHAR_SET if mono else CHAR_SET
-    target_message = prepare_word_message(config) if words else prepare_clock_message(config)
+    n = cols * ROWS
+
+    def message_at(t):
+        return prepare_word_message(config, t) if words else prepare_clock_message(config, t)
+
+    # The image is rendered once and then shown for a while, so if the minute changes
+    # while it is up, the board flips to the next minute at that moment.
+    # If the minute turns before the opening flip would settle, open on the next
+    # minute instead: a few seconds early beats a minute late.
+    now = time.now()
+    boundary = (60 - now.second) * 1000 // FRAME_MS
+    if boundary < TRANSITION_FRAMES:
+        now = now + time.second * (60 - now.second)
+        boundary += 60 * 1000 // FRAME_MS
+    target_message = message_at(now)
+    next_message = message_at(now + time.second * (60 - now.second))
 
     def board(chars):
         # Word mode's small letters lose a whole row to a solid split line, so it is
@@ -223,70 +239,80 @@ def main(config):
         return render.Box(child = render.Column(children = rows))
 
     if config.bool("no_animation"):
-        return render.Root(child = board(target_message))
+        if boundary >= TOTAL_FRAMES:
+            return render.Root(child = board(target_message))
+        first, second = board(target_message), board(next_message)
+        frames = [first] * boundary + [second] * (TOTAL_FRAMES - boundary)
+        return render.Root(delay = FRAME_MS, child = render.Animation(children = frames))
 
     speed_map = {"fast": 1, "slow": 4, "medium": 2}
     speed = speed_map.get(config.get("flip_speed", "medium"), 2)
     reveal_type = config.get("reveal_type", "random")
 
-    flap_seqs = [[] for _ in range(cols * ROWS)]
-    for i in range(cols * ROWS):
-        target_char = target_message[i]
+    def flip(i, start_char, target_char, full):
+        """One flap's frames for a flip: a full shuffle from a random card, or, at a
+        minute change, only as far as the next card it needs."""
         r, c = i // cols, i % cols
+        if not full and start_char == target_char:
+            return [target_char] * TRANSITION_FRAMES
 
-        # Start character: random for initial reveal
-        curr_idx = random.number(0, len(char_set) - 1)
-
-        # Initial Delay
-        delay = 0
+        curr_idx = random.number(0, len(char_set) - 1) if full else max(char_set.find(start_char), 0)
         if reveal_type == "row":
             delay = r * 10
         elif reveal_type == "wave":
             delay = c * 5
         else:
             delay = random.number(0, 20)
+        seq = [char_set[curr_idx]] * delay
 
-        for _ in range(delay):
-            flap_seqs[i].append(char_set[curr_idx])
-
-        # Shuffle
-        target_idx = char_set.find(target_char)
-        if target_idx == -1:
-            target_idx = 0
-        min_flips = 15  # More flips for clock look
-
+        target_idx = max(char_set.find(target_char), 0)
+        min_flips = 15 if full else 1
         flips = 0
         for _ in range(300):
             curr_idx = (curr_idx + 1) % len(char_set)
             flips += 1
             for _ in range(speed):
-                if len(flap_seqs[i]) < TRANSITION_FRAMES:
-                    flap_seqs[i].append(char_set[curr_idx])
-            if curr_idx == target_idx and flips >= min_flips:
+                if len(seq) < TRANSITION_FRAMES:
+                    seq.append(char_set[curr_idx])
+            if (curr_idx == target_idx and flips >= min_flips) or len(seq) >= TRANSITION_FRAMES:
                 break
-            if len(flap_seqs[i]) >= TRANSITION_FRAMES:
-                break
+        return seq + [target_char] * (TRANSITION_FRAMES - len(seq))
 
-        # Fill and Hold
-        for _ in range(TRANSITION_FRAMES):
-            if len(flap_seqs[i]) < TRANSITION_FRAMES:
-                flap_seqs[i].append(target_char)
-        for _ in range(HOLD_FRAMES):
-            flap_seqs[i].append(target_char)
+    # Timeline of flips: (start frame, full shuffle?). The board flips on arrival and,
+    # unless Flip Once is on, re-shuffles every cycle like the original app.
+    events = [(0, True)]
+    if not config.bool("flip_once"):
+        for k in range(1, TOTAL_FRAMES // CYCLE_FRAMES + 1):
+            start = k * CYCLE_FRAMES
+            if start < TOTAL_FRAMES and abs(start - boundary) >= TRANSITION_FRAMES:
+                events.append((start, True))
+    if boundary < TOTAL_FRAMES:
+        events.append((boundary, False))
+    events = sorted(events)
 
-    # Composite
-    flip_once = config.bool("flip_once")
+    flap_seqs = []
+    for i in range(n):
+        seq = []
+        for e, (start, full) in enumerate(events):
+            current = seq[-1] if seq else " "
+            target = next_message[i] if start >= boundary else target_message[i]
+            seq += [current] * (start - len(seq))
+            end = events[e + 1][0] if e + 1 < len(events) else TOTAL_FRAMES
+            seq += flip(i, current, target, full)[:end - start]
+        seq += [seq[-1]] * (TOTAL_FRAMES - len(seq))
+        flap_seqs.append(seq)
+
+    # Composite. Identical boards are built once; the encoder merges repeated frames.
     frames = []
-    for f in range(TRANSITION_FRAMES if flip_once else CYCLE_FRAMES):
-        frames.append(board([seq[f] for seq in flap_seqs]))
+    cache = {}
+    for f in range(TOTAL_FRAMES):
+        chars = [seq[f] for seq in flap_seqs]
+        key = "".join(chars)
+        if key not in cache:
+            cache[key] = board(chars)
+        frames.append(cache[key])
 
-    if flip_once:
-        # Repeat the settled board; the encoder merges identical frames into one.
-        settled = frames[-1]
-        for _ in range(ONCE_FRAMES - TRANSITION_FRAMES):
-            frames.append(settled)
-
-    return render.Root(child = render.Animation(children = frames))
+    return render.Root(delay = FRAME_MS, child = render.Animation(children = frames))
 
 def word_options(display):
     if display != "words":
