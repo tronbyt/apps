@@ -87,6 +87,9 @@ Updated some other logic
 
 v1.17
 Reduced cache timeout for tournament fetching, this was causing the match data to keep the cached version for up to 3 hours
+
+v1.18
+Updated for 2027 season
 """
 
 load("encoding/json.star", "json")
@@ -96,8 +99,8 @@ load("render.star", "render")
 load("schema.star", "schema")
 load("time.star", "time")
 
-SLAM_LIST = ["154-2026", "188-2026", "172-2026", "189-2026"]
-WTA1000_LIST = ["256-2026", "25-2026", "713-2026", "411-2026", "413-2026", "414-2026", "421-2026", "718-2026", "959-2026", "381-2026", "382-2026"]
+SLAM_LIST = ["154-2027", "188-2027", "172-2027", "189-2027", "382-2027"]
+WTA1000_LIST = ["256-2027", "25-2027", "713-2027", "411-2027", "413-2027", "414-2027", "421-2027", "718-2027", "959-2027", "381-2027"]
 
 DEFAULT_TIMEZONE = "Australia/Adelaide"
 WTA_SCORES_URL = "https://site.api.espn.com/apis/site/v2/sports/tennis/wta/scoreboard"
@@ -353,6 +356,8 @@ def getLiveScores(SelectedTourneyID, EventIndex, InProgressMatchList, JSON):
         else:
             # It is a slam so use the tournament name
             TourneyCity = JSON["events"][EventIndex]["name"]
+    elif SelectedTourneyID == "382-2027":
+        TourneyCity = "WTA FINALS"
     else:
         # It is a slam so use the tournament name
         TourneyCity = JSON["events"][EventIndex]["name"]
@@ -606,8 +611,10 @@ def getCompletedMatches(SelectedTourneyID, EventIndex, CompletedMatchList, JSON)
             # It is a slam so use the tournament name
             TourneyCity = JSON["events"][EventIndex]["name"]
 
+    elif SelectedTourneyID == "382-2027":
+        TourneyCity = "WTA FINALS"
     else:
-        # Use proper event name for slam
+        # It is a slam so use the tournament name
         TourneyCity = JSON["events"][EventIndex]["name"]
 
     TitleBarColor = titleBar(SelectedTourneyID)
@@ -957,8 +964,10 @@ def getScheduledMatches(SelectedTourneyID, EventIndex, ScheduledMatchList, JSON,
         CommaIndex = TourneyLocation.index(",")
         TourneyCity = TourneyLocation[:CommaIndex]
 
+    elif SelectedTourneyID == "382-2027":
+        TourneyCity = "WTA FINALS"
     else:
-        # Use proper event name for slam
+        # It is a slam so use the tournament name
         TourneyCity = JSON["events"][EventIndex]["name"]
 
     TitleBarColor = titleBar(SelectedTourneyID)
@@ -1248,13 +1257,13 @@ def get_schema():
     )
 
 def titleBar(SelectedTourneyID):
-    if SelectedTourneyID == "154-2026":  # AO
+    if SelectedTourneyID == "154-2027":  # AO
         titleColor = "#0091d2"
-    elif SelectedTourneyID == "188-2026":  # Wimbledon
+    elif SelectedTourneyID == "188-2027":  # Wimbledon
         titleColor = "#006633"
-    elif SelectedTourneyID == "172-2026":  # French Open
+    elif SelectedTourneyID == "172-2027":  # French Open
         titleColor = "#c84e1e"
-    elif SelectedTourneyID == "189-2026":  # US Open
+    elif SelectedTourneyID == "189-2027":  # US Open
         titleColor = "#022686"
     else:
         titleColor = "#430166"
