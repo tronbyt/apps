@@ -7,10 +7,11 @@ author: LunchBox8484
 fileName: ncaaw_standings.star
 packageName: ncaawstandings
 recommendedInterval: 5
+supports2x: true
 category: sports
 tags:
   - news
   - ncaaw
   - basketball
 published: '2023-02-02T21:02:51Z'
-updated: '2026-10-13T21:17:57Z'
+updated: '2026-12-23T03:40:50Z'

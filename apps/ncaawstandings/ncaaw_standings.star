@@ -7,9 +7,30 @@ Author: LunchBox8484
 
 load("encoding/json.star", "json")
 load("http.star", "http")
-load("render.star", "render")
+load("render.star", "canvas", "render")
 load("schema.star", "schema")
 load("time.star", "time")
+
+WIDTH, HEIGHT = canvas.size()
+IS_2X = canvas.is2x()
+SCALE = 2 if IS_2X else 1
+
+TOP_ROW_HEIGHT = 8 * SCALE
+TEAMS_AREA_HEIGHT = 24 * SCALE
+LOGO_SIZE = 10 * SCALE
+LOGO_BOX_WIDTH = 8 * SCALE
+STANDINGS_NAME_WIDTH = 18 * SCALE
+STANDINGS_RECORD_WIDTH = 24 * SCALE
+STANDINGS_GB_WIDTH = 14 * SCALE
+RANK_BOX_WIDTH = 14 * SCALE
+TOP25_NAME_WIDTH = 20 * SCALE
+TOP25_RECORD_WIDTH = 22 * SCALE
+DEFAULT_TIME_BOX_WIDTH = 20 * SCALE
+WIDE_TIME_BOX_INCREMENT = 4 * SCALE
+
+HEADER_FONT = "terminus-14" if IS_2X else "tb-8"
+COMPACT_FONT = "terminus-14-light" if IS_2X else "CG-pixel-3x5-mono"
+RANK_FONT = "terminus-14" if IS_2X else "CG-pixel-4x5-mono"
 
 CACHE_TTL_SECONDS = 300
 DEFAULT_LOCATION = """
@@ -513,10 +534,13 @@ def get_team(x, s, entriesToDisplay, displayType):
     teamRecord = ""
     teamGB = ""
     output = []
-    containerHeight = int(24 / entriesToDisplay)
+    containerHeight = int(TEAMS_AREA_HEIGHT / entriesToDisplay)
+
+    # 64x32 keeps the original oversized logos so existing displays don't change.
+    logoSize = min(LOGO_BOX_WIDTH, containerHeight) if IS_2X else LOGO_SIZE
     for i in range(0, entriesToDisplay):
         if i + x < len(s):
-            mainFont = "CG-pixel-3x5-mono"
+            mainFont = COMPACT_FONT
             if displayType == "standings":
                 teamID = s[i + x]["team"]["id"]
                 stats = s[i + x]["stats"]
@@ -531,11 +555,11 @@ def get_team(x, s, entriesToDisplay, displayType):
 
                 team = render.Column(
                     children = [
-                        render.Box(width = 64, height = containerHeight, color = teamColor, child = render.Row(expanded = True, main_align = "start", cross_align = "center", children = [
-                            render.Box(width = 8, height = containerHeight, child = render.Image(teamLogo, width = 10, height = 10)),
-                            render.Box(width = 18, height = containerHeight, child = render.Text(content = teamName[:4], color = "#fff", font = mainFont)),
-                            render.Box(width = 24, height = containerHeight, child = render.Text(content = teamRecord, color = "#fff", font = mainFont)),
-                            render.Box(width = 14, height = containerHeight, child = render.Text(content = teamGB, color = "#fff", font = mainFont)),
+                        render.Box(width = WIDTH, height = containerHeight, color = teamColor, child = render.Row(expanded = True, main_align = "start", cross_align = "center", children = [
+                            render.Box(width = LOGO_BOX_WIDTH, height = containerHeight, child = render.Image(teamLogo, width = logoSize, height = logoSize)),
+                            render.Box(width = STANDINGS_NAME_WIDTH, height = containerHeight, child = render.Text(content = teamName[:4], color = "#fff", font = mainFont)),
+                            render.Box(width = STANDINGS_RECORD_WIDTH, height = containerHeight, child = render.Text(content = teamRecord, color = "#fff", font = mainFont)),
+                            render.Box(width = STANDINGS_GB_WIDTH, height = containerHeight, child = render.Text(content = teamGB, color = "#fff", font = mainFont)),
                         ])),
                     ],
                 )
@@ -549,17 +573,17 @@ def get_team(x, s, entriesToDisplay, displayType):
 
                 team = render.Column(
                     children = [
-                        render.Box(width = 64, height = containerHeight, color = teamColor, child = render.Row(expanded = True, main_align = "start", cross_align = "center", children = [
-                            render.Box(width = 14, height = containerHeight, child = render.Text(content = str(i + x + 1), color = "#fff", font = "CG-pixel-4x5-mono")),
-                            render.Box(width = 8, height = containerHeight, child = render.Image(teamLogo, width = 10, height = 10)),
-                            render.Box(width = 20, height = containerHeight, child = render.Text(content = teamName[:4], color = "#fff", font = mainFont)),
-                            render.Box(width = 22, height = containerHeight, child = render.Text(content = teamRecord, color = "#fff", font = mainFont)),
+                        render.Box(width = WIDTH, height = containerHeight, color = teamColor, child = render.Row(expanded = True, main_align = "start", cross_align = "center", children = [
+                            render.Box(width = RANK_BOX_WIDTH, height = containerHeight, child = render.Text(content = str(i + x + 1), color = "#fff", font = RANK_FONT)),
+                            render.Box(width = LOGO_BOX_WIDTH, height = containerHeight, child = render.Image(teamLogo, width = logoSize, height = logoSize)),
+                            render.Box(width = TOP25_NAME_WIDTH, height = containerHeight, child = render.Text(content = teamName[:4], color = "#fff", font = mainFont)),
+                            render.Box(width = TOP25_RECORD_WIDTH, height = containerHeight, child = render.Text(content = teamRecord, color = "#fff", font = mainFont)),
                         ])),
                     ],
                 )
                 output.extend([team])
         else:
-            output.extend([render.Column(children = [render.Box(width = 64, height = containerHeight, color = "#111")])])
+            output.extend([render.Column(children = [render.Box(width = WIDTH, height = containerHeight, color = "#111")])])
     return output
 
 def get_background_color(team, color):
@@ -589,39 +613,39 @@ def get_top_column(displayTop, now, timeColor, divisionName, renderCategory):
     divisionName = divisionName.replace("AP ", "")
     if displayTop == "gameinfo":
         topColumn = [
-            render.Box(width = 64, height = 8, child = render.Stack(children = [
-                render.Box(width = 64, height = 8, color = "#000"),
-                render.Box(width = 64, height = 8, child = render.Row(expanded = True, main_align = "center", cross_align = "center", children = [
-                    render.Text(color = timeColor, content = divisionName, font = "CG-pixel-3x5-mono"),
+            render.Box(width = WIDTH, height = TOP_ROW_HEIGHT, child = render.Stack(children = [
+                render.Box(width = WIDTH, height = TOP_ROW_HEIGHT, color = "#000"),
+                render.Box(width = WIDTH, height = TOP_ROW_HEIGHT, child = render.Row(expanded = True, main_align = "center", cross_align = "center", children = [
+                    render.Text(color = timeColor, content = divisionName, font = COMPACT_FONT),
                 ])),
             ])),
             render.Animation(children = renderCategory),
         ]
     else:
-        timeBox = 20
-        statusBox = 44
+        timeBox = DEFAULT_TIME_BOX_WIDTH
+        statusBox = WIDTH - timeBox
         if displayTop == "league":
             theTime = LEAGUE_DISPLAY
-            timeBox += LEAGUE_DISPLAY_OFFSET
-            statusBox -= LEAGUE_DISPLAY_OFFSET
+            timeBox += LEAGUE_DISPLAY_OFFSET * SCALE
+            statusBox -= LEAGUE_DISPLAY_OFFSET * SCALE
         else:
             theTime = now.format("3:04")
             if len(str(theTime)) > 4:
-                timeBox += 4
-                statusBox -= 4
+                timeBox += WIDE_TIME_BOX_INCREMENT
+                statusBox -= WIDE_TIME_BOX_INCREMENT
         topColumn = [
             render.Row(
                 expanded = True,
                 main_align = "space_between",
                 cross_align = "start",
                 children = [
-                    render.Box(width = timeBox, height = 8, color = "#000", child = render.Row(expanded = True, main_align = "center", cross_align = "center", children = [
-                        render.Box(width = 1, height = 8),
-                        render.Text(color = timeColor, content = theTime, font = "tb-8"),
+                    render.Box(width = timeBox, height = TOP_ROW_HEIGHT, color = "#000", child = render.Row(expanded = True, main_align = "center", cross_align = "center", children = [
+                        render.Box(width = SCALE, height = TOP_ROW_HEIGHT),
+                        render.Text(color = timeColor, content = theTime, font = HEADER_FONT),
                     ])),
-                    render.Box(width = statusBox, height = 8, color = "#000", child = render.Stack(children = [
-                        render.Box(width = statusBox, height = 8, child = render.Row(expanded = True, main_align = "end", cross_align = "center", children = [
-                            render.Text(color = "#FFF", content = divisionName, font = "CG-pixel-3x5-mono"),
+                    render.Box(width = statusBox, height = TOP_ROW_HEIGHT, color = "#000", child = render.Stack(children = [
+                        render.Box(width = statusBox, height = TOP_ROW_HEIGHT, child = render.Row(expanded = True, main_align = "end", cross_align = "center", children = [
+                            render.Text(color = "#FFF", content = divisionName, font = COMPACT_FONT),
                         ])),
                     ])),
                 ],
