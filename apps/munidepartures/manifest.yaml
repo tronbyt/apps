@@ -1,0 +1,15 @@
+---
+id: muni-departures
+name: Muni Board
+summary: SF Muni arrivals for two stops
+desc: Live San Francisco Muni arrivals for two stops, with route badges in Muni's colors, the stop and where each bus or train is headed, and minutes until the next three arrivals. Find stops by searching a location in settings. Choose a Classic or Stacked layout, IN/OUT words or arrows, and stop or line names. Needs a free 511.org API key.
+author: Bobby Schimm
+fileName: muni_departures.star
+packageName: munidepartures
+supports64x64: true
+category: transit
+tags:
+  - muni
+  - real-time
+published: '2025-08-08T21:01:17Z'
+updated: '2026-10-01T21:58:58Z'

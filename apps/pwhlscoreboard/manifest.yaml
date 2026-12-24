@@ -1,0 +1,19 @@
+---
+id: pwhl-scoreboard
+name: PWHL Scoreboard
+summary: PWHL scores, NHL Scores style
+desc: Scores from the Professional Women's Hockey League in the same stacked layout as NHL Scores, with the league and game status on top, then a team-colored band per team with its logo, abbreviation and score, or its record before the game. Shows the live game, otherwise the latest final alternating with the next game, otherwise the next game in your timezone. Filter to a favorite team, or follow the whole league. Based on PWHL Scores by hiawatha98, which shows the same data as a scorebug.
+author: andyrak
+fileName: pwhlscoreboard.star
+packageName: pwhlscoreboard
+recommendedInterval: 5
+supports2x: false
+supports64x64: true
+category: sports
+tags:
+  - pwhl
+  - hockey
+  - sports
+  - scores
+published: '2026-12-14T23:21:50Z'
+updated: '2026-12-14T23:21:50Z'

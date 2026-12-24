@@ -1,0 +1,13 @@
+---
+id: rope-drop-news
+name: Rope Drop News
+summary: Your favorite theme park info
+desc: View wait times and ride status for your favorite theme parks. Data provided by Rope Drop News.
+author: Bennett Schoonerman
+category: news
+recommendedInterval: 10
+supports2x: true
+tags:
+  - news
+  - theme parks
+
