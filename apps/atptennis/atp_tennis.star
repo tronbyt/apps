@@ -87,7 +87,7 @@ v1.16
 If the next scheduled match is the final, then look ahead 48hrs instead of the normal 12hrs to make the final appear sooner
 
 v1.17
-Updated for 2027 season
+Updated for 2026 season
 
 v1.18
 Updated method of finding "Mens Singles" event when its not 1st event of the tournament
@@ -997,7 +997,6 @@ def getScheduledMatches(SelectedTourneyID, EventIndex, ScheduledMatchList, JSON,
             TourneyCity = "NEXTGEN FINALS"
         elif SelectedTourneyID == "339-2027":
             SelectedTourneyID = "ATP FINALS"
-        
 
     TitleBarColor = titleBar(SelectedTourneyID)
     TitleFontColor = titleFont(SelectedTourneyID)
