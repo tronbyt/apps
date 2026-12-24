@@ -97,6 +97,10 @@ Removed headers from the http.get request as it was producing 403 errors
 
 v1.20
 Reduced cache timeout for tournament fetching, this was causing the match data to keep the cached version for up to 3 hours
+
+v1.21 
+Updated for 2027 season
+Updated ATP Finals and NextGen Finals to show tournament title rather than city of tournament, similar to Slams
 """
 
 load("encoding/json.star", "json")
@@ -106,8 +110,9 @@ load("render.star", "render")
 load("schema.star", "schema")
 load("time.star", "time")
 
-SLAM_LIST = ["154-2026", "188-2026", "172-2026", "189-2026"]
-MASTERS_LIST = ["411-2026", "713-2026", "42-2026", "413-2026", "421-2026", "414-2026", "718-2026", "13-2026", "315-2026"]
+SLAM_LIST = ["154-2027", "188-2027", "172-2027", "189-2027"]
+MASTERS_LIST = ["411-2027", "713-2027", "42-2027", "413-2027", "421-2027", "414-2027", "718-2027", "13-2027", "315-2027"]
+FINALS_LIST = ["339-2027", "865-2027"]
 
 DEFAULT_TIMEZONE = "Australia/Adelaide"
 ATP_SCORES_URL = "https://site.api.espn.com/apis/site/v2/sports/tennis/atp/scoreboard"
@@ -130,7 +135,7 @@ def main(config):
     diffTournStart = 0
     GroupingsID = 0
 
-    TestID = "421-2026"
+    TestID = "421-2027"
     SelectedTourneyID = config.get("TournamentList", TestID)
 
     #SelectedTourneyID = SelectedTourneyID.split("_")[0]
@@ -347,6 +352,8 @@ def getLiveScores(SelectedTourneyID, EventIndex, InProgressMatchList, JSON):
     Scores = []
     InProgressNum = len(InProgressMatchList)
     GroupingsID = 0
+    TourneyCity = "Adelaide"
+    SurnameLen = 15
 
     Player1NameColor = "#fff"
     Player2NameColor = "#fff"
@@ -357,7 +364,7 @@ def getLiveScores(SelectedTourneyID, EventIndex, InProgressMatchList, JSON):
     # Get the city of the tournament, everything up to the comma (format is City, Country)
     # This is usually how the tournaments are referred to, so use this in the title bar
     # if tournament hasn't started yet (using our 10 field test), the city information cannot be gathered so we'll default to the official title
-    if SelectedTourneyID not in SLAM_LIST:
+    if SelectedTourneyID not in SLAM_LIST and SelectedTourneyID not in FINALS_LIST:
         # Also check we have matches listed, have seen 2 entries for same event/tournament
         if len(JSON["events"][EventIndex]["groupings"]) > 0:
             TourneyLocation = JSON["events"][EventIndex]["groupings"][0]["competitions"][0]["venue"]["fullName"]
@@ -368,12 +375,21 @@ def getLiveScores(SelectedTourneyID, EventIndex, InProgressMatchList, JSON):
 
         # Due to Best of 3 format in non-slams we can allow for 15 chars in a player's surname
         SurnameLen = 15
-    else:
+    elif SelectedTourneyID in SLAM_LIST:
         # It is a slam so use the tournament name
         TourneyCity = JSON["events"][EventIndex]["name"]
 
         # Due to Best of 5 format in slams we can allow for 13 chars in a player's surname
         SurnameLen = 13
+
+    elif SelectedTourneyID in FINALS_LIST:
+        SurnameLen = 15
+        if SelectedTourneyID == "865-2027":
+            TourneyCity = "NEXTGEN FINALS"
+        elif SelectedTourneyID == "339-2027":
+            SelectedTourneyID = "ATP FINALS"
+        else:
+            TourneyCity = JSON["events"][EventIndex]["name"]
 
     TitleBarColor = titleBar(SelectedTourneyID)
     TitleFontColor = titleFont(SelectedTourneyID)
@@ -614,12 +630,14 @@ def getCompletedMatches(SelectedTourneyID, EventIndex, CompletedMatchList, JSON)
     LoopMax = 0
     Completed = len(CompletedMatchList)
     GroupingsID = 0
+    TourneyCity = "Adelaide"
+    SurnameLen = 15
 
     # If its not a slam...
     # Get the city of the tournament, everything up to the comma (format is City, Country)
     # This is usually how the tournaments are referred to, so use this in the title bar
     # if tournament hasn't started yet (using our 10 field test), the city information cannot be gathered so we'll default to the official title
-    if SelectedTourneyID not in SLAM_LIST:
+    if SelectedTourneyID not in SLAM_LIST and SelectedTourneyID not in FINALS_LIST:
         # Also check we have matches listed, have seen 2 entries for same event/tournament
         if len(JSON["events"][EventIndex]["groupings"]) > 0:
             TourneyLocation = JSON["events"][EventIndex]["groupings"][0]["competitions"][0]["venue"]["fullName"]
@@ -628,14 +646,23 @@ def getCompletedMatches(SelectedTourneyID, EventIndex, CompletedMatchList, JSON)
         else:
             TourneyCity = JSON["events"][EventIndex]["name"]
 
-        # 15 chars in surname when not a slam
+        # Due to Best of 3 format in non-slams we can allow for 15 chars in a player's surname
         SurnameLen = 15
-    else:
-        # Use proper event name for slam
+    elif SelectedTourneyID in SLAM_LIST:
+        # It is a slam so use the tournament name
         TourneyCity = JSON["events"][EventIndex]["name"]
 
-        # 13 chars in surname when it is a slam
+        # Due to Best of 5 format in slams we can allow for 13 chars in a player's surname
         SurnameLen = 13
+
+    elif SelectedTourneyID in FINALS_LIST:
+        SurnameLen = 15
+        if SelectedTourneyID == "865-2027":
+            TourneyCity = "NEXTGEN FINALS"
+        elif SelectedTourneyID == "339-2027":
+            SelectedTourneyID = "ATP FINALS"
+        else:
+            TourneyCity = JSON["events"][EventIndex]["name"]
 
     TitleBarColor = titleBar(SelectedTourneyID)
     TitleFontColor = titleFont(SelectedTourneyID)
@@ -931,7 +958,8 @@ def getCompletedMatches(SelectedTourneyID, EventIndex, CompletedMatchList, JSON)
     return Display
 
 def getScheduledMatches(SelectedTourneyID, EventIndex, ScheduledMatchList, JSON, timezone):
-    SurnameLen = 13
+    TourneyCity = "Adelaide"
+    SurnameLen = 15
 
     Display = []
     Scores = []
@@ -945,14 +973,30 @@ def getScheduledMatches(SelectedTourneyID, EventIndex, ScheduledMatchList, JSON,
     # Get the city of the tournament, everything up to the comma (format is City, Country)
     # This is usually how the tournaments are referred to, so use this in the title bar
     # if tournament hasn't started yet (using our 10 field test), the city information cannot be gathered so we'll default to the official title
-    if SelectedTourneyID not in SLAM_LIST:
-        TourneyLocation = JSON["events"][EventIndex]["groupings"][0]["competitions"][0]["venue"]["fullName"]
-        CommaIndex = TourneyLocation.index(",")
-        TourneyCity = TourneyLocation[:CommaIndex]
+    if SelectedTourneyID not in SLAM_LIST and SelectedTourneyID not in FINALS_LIST:
+        # Also check we have matches listed, have seen 2 entries for same event/tournament
+        if len(JSON["events"][EventIndex]["groupings"]) > 0:
+            TourneyLocation = JSON["events"][EventIndex]["groupings"][0]["competitions"][0]["venue"]["fullName"]
+            CommaIndex = TourneyLocation.index(",")
+            TourneyCity = TourneyLocation[:CommaIndex]
+        else:
+            TourneyCity = JSON["events"][EventIndex]["name"]
 
-    else:
-        # Use proper event name for slam
+        # Due to Best of 3 format in non-slams we can allow for 15 chars in a player's surname
+        SurnameLen = 15
+    elif SelectedTourneyID in SLAM_LIST:
+        # It is a slam so use the tournament name
         TourneyCity = JSON["events"][EventIndex]["name"]
+
+        # Due to Best of 5 format in slams we can allow for 13 chars in a player's surname
+        SurnameLen = 13
+
+    elif SelectedTourneyID in FINALS_LIST:
+        SurnameLen = 15
+        if SelectedTourneyID == "865-2027":
+            TourneyCity = "NEXTGEN FINALS"
+        elif SelectedTourneyID == "339-2027":
+            SelectedTourneyID = "ATP FINALS"
 
     TitleBarColor = titleBar(SelectedTourneyID)
     TitleFontColor = titleFont(SelectedTourneyID)
@@ -1281,13 +1325,13 @@ def get_schema():
     )
 
 def titleBar(SelectedTourneyID):
-    if SelectedTourneyID == "154-2026":  # AO
+    if SelectedTourneyID == "154-2027":  # AO
         titleColor = "#0091d2"
-    elif SelectedTourneyID == "188-2026":  # Wimbledon
+    elif SelectedTourneyID == "188-2027":  # Wimbledon
         titleColor = "#006633"
-    elif SelectedTourneyID == "172-2026":  # French Open
+    elif SelectedTourneyID == "172-2027":  # French Open
         titleColor = "#c84e1e"
-    elif SelectedTourneyID == "189-2026":  # US Open
+    elif SelectedTourneyID == "189-2027":  # US Open
         titleColor = "#022686"
     else:
         titleColor = "#203764"
