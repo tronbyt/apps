@@ -79,6 +79,7 @@ stockvalue: 1
 stonks: 1
 topcryptoprices: 1
 usdebtclock: 60
+usyieldcurve: 1
 
 # Weather and environmental (5 minutes = 5 minutes)
 accuweather: 5
