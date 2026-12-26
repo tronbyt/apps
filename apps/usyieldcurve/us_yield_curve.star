@@ -14,8 +14,6 @@ load("schema.star", "schema")
 load("time.star", "time")
 load("xpath.star", "xpath")
 
-DATEFMT = "2006-01-02T15:04:05"
-
 ZOOMS = {
     "All": "0",
     "Short (1-12m)": "1,2,3,6,12",
@@ -91,7 +89,6 @@ def main(config):
         "piecewise-log": piecewise_log,
     }[config.get("x-axis", "linear")]
 
-    updated_date = None
     dates = cache.get(cache_id)
     if not dates:
         url = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value=%s" % year
@@ -101,7 +98,6 @@ def main(config):
             return []
         xml = xpath.loads(response.body())
         rows = xml.query_all_nodes("/feed/entry/content")
-        updated_date = xml.query("/feed/updated")
         dates = []
         min_yield, max_yield = 0.0, 0.0
         for entry in rows:
@@ -199,8 +195,7 @@ def main(config):
             fill = False,
         ))
 
-    if updated_date:
-        stats[""] = time.parse_time(updated_date, format = DATEFMT + "Z").format("Jan-2 3:04 PM")
+    stats[""] = time.parse_time(dates[-1]["date"][:10], format = "2006-01-02").format("Jan-2 2006")
 
     stat_table = []
     for title, value in stats.items():
