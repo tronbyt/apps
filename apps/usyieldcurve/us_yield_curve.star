@@ -15,21 +15,6 @@ load("time.star", "time")
 load("xpath.star", "xpath")
 
 DATEFMT = "2006-01-02T15:04:05"
-DATA_LOCS = {
-    3: "date",
-    4: "1MONTH",
-    5: "2MONTH",
-    6: "3MONTH",
-    7: "6MONTH",
-    8: "1YEAR",
-    9: "2YEAR",
-    10: "3YEAR",
-    11: "5YEAR",
-    12: "7YEAR",
-    13: "10YEAR",
-    14: "20YEAR",
-    15: "30YEAR",
-}
 
 ZOOMS = {
     "All": "0",
@@ -112,24 +97,35 @@ def main(config):
         url = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value=%s" % year
         print("Getting latest data from treasury.gov, %s" % url)
         response = http.get(url)
-        raw = response.body()
-        xml = xpath.loads(raw)
-        rows = xml.query_all("/feed/entry/content")
-        updated_date = xml.query_all("/feed/updated")[0]
+        if response.status_code != 200:
+            return []
+        xml = xpath.loads(response.body())
+        rows = xml.query_all_nodes("/feed/entry/content")
+        updated_date = xml.query("/feed/updated")
         dates = []
         min_yield, max_yield = 0.0, 0.0
         for entry in rows:
-            items = entry.split("\n")
-            this = {DATA_LOCS[i]: value for i, value in enumerate(items) if i in DATA_LOCS.keys()}
-            yields = []
-            for key in this.keys():
-                if key != "date":
-                    this[key] = float(this[key])
-                    yields.append(this[key])
-            max_yield = max(max_yield, max(yields))
-            min_yield = min(min_yield, min(yields))
-            dates.append(this)
+            # Treasury adds maturities between existing fields. Read each
+            # rate by name within its observation, regardless of XML order.
+            day = entry.query(".//*[local-name()='NEW_DATE']")
+            if not day:
+                continue
+            rates = {}
+            for term in X_AXIS:
+                value = entry.query(".//*[local-name()='BC_%s']" % term)
+                if not value or value.strip() in ["", "N/A", "ND"]:
+                    break
+                rates[term] = float(value.strip())
+            if len(rates) != len(X_AXIS):
+                continue
+            max_yield = max(max_yield, max(rates.values()))
+            min_yield = min(min_yield, min(rates.values()))
+            rates["date"] = day
+            dates.append(rates)
 
+        if not dates:
+            return []
+        dates = sorted(dates, key = lambda row: row["date"])
         cache.set(cache_id, json.encode(dates), ttl_seconds = 60 * 60 * 12)
     else:
         print("Displaying cached data.")
