@@ -61,6 +61,8 @@ def main(config):
             data_raw, status_code = make_stockdata_request(query_type, api_token, symbol, extended_hours, select_period, ttl)
         else:
             data_raw, status_code = make_apistocks_request(query_type, api_token, symbol, select_period, ttl)
+        if status_code == 403 and provider == "apistocks":
+            return error_view("403 Not subscribed")
         if status_code != 200:
             return error_view(str(status_code))
 
@@ -113,7 +115,9 @@ def display_percentage_change(last_price, previous_last_price):
 def get_data_select_period(response, provider, query_type, colors, select_period, symbol):
     scale = 2 if canvas.is2x() else 1
     scaled_font = "terminus-16" if canvas.is2x() else "tb-8"
-    data = response[API_FIELDS[provider]["data"]]
+    data = response.get(API_FIELDS[provider]["data"]) if response else None
+    if not data:
+        return error_view("No data")
 
     if not API_FIELDS[provider]["data_order_asc"]:
         data = reversed(data)
@@ -476,9 +480,15 @@ def make_apistocks_request(query_type, api_token, symbol, select_period, ttl):
         symbol = symbol,
     )
     if query_type == "daily":
+        # Look back a few extra days so weekends and holidays still return data
+        # and the close before the range is available for the change figure.
         date_end = time.now().in_location("America/New_York")
-        date_start = date_end - select_period * 24 * time.hour
+        date_start = date_end - (select_period + 5) * 24 * time.hour
         url += "&dateStart=%s&dateEnd=%s" % (date_start.format("2006-01-02"), date_end.format("2006-01-02"))
+    else:
+        # Without these the API returns only the latest 100 bars at 5 minutes,
+        # which covers just over one trading day.
+        url += "&interval=%s&maxreturn=1000" % ("60min" if select_period > 7 else "5min")
 
     headers = {
         "x-rapidapi-host": "apistocks.p.rapidapi.com",
