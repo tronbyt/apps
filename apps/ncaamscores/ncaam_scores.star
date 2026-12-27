@@ -259,13 +259,13 @@ def main(config):
             awayColor = get_background_color(away, displayType, awayPrimaryColor)
 
             homeLogoCheck = competition["competitors"][0]["team"].get("logo", "NO")
-            if homeLogoCheck == "NO":
+            if not homeLogoCheck or homeLogoCheck == "NO":
                 homeLogoURL = "https://i.ibb.co/5LMp8T1/transparent.png"
             else:
                 homeLogoURL = competition["competitors"][0]["team"]["logo"]
 
             awayLogoCheck = competition["competitors"][1]["team"].get("logo", "NO")
-            if awayLogoCheck == "NO":
+            if not awayLogoCheck or awayLogoCheck == "NO":
                 awayLogoURL = "https://i.ibb.co/5LMp8T1/transparent.png"
             else:
                 awayLogoURL = competition["competitors"][1]["team"]["logo"]
