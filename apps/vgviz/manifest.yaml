@@ -1,0 +1,15 @@
+---
+id: vgviz
+name: VGViz
+summary: Watch classic game replays
+desc: Watch pixelated SNES and Genesis replays on your display.
+author: scottjg
+category: gaming
+fileName: vgviz.star
+packageName: vgviz
+recommendedInterval: 0
+tags:
+  - retro
+  - gaming
+published: '2026-12-26T20:13:48Z'
+updated: '2026-12-26T20:13:48Z'
