@@ -105,11 +105,18 @@ Handling for team events eg Zurich
 
 v2.14
 Updated PLAYER_MAPPING
+
+v2.15 - Changes and improvements for 2027 season
+Updated Tournament IDs and opposite field events for 2027
+Added more entries for Tournament renaming map
+Using lists now for Signature, Playoff and Fall events to determine title bar color 
+Using list now for Opposite Field Events and updated function
+Updated cache function to use headers
 """
 
 load("encoding/json.star", "json")
 load("http.star", "http")
-load("render.star", "canvas", "render")
+load("render.star", "render")
 load("schema.star", "schema")
 load("time.star", "time")
 
@@ -153,66 +160,74 @@ PLAYER_MAPPING = """
 }
 """
 
+# DONE BUT CHECK FOR OTHERS THAT WONT FIT
 TOURNAMENT_MAPPING = """
 {
-    "401811929": "The AmEx",
-    "401811930": "Farmers Ins",
-    "401811932": "AT&T Pro-Am",
-    "401811933": "Genesis Inv",
-    "401811935": "Arnold Palm",
-    "401811937": "The Players",
-    "401811943": "Zurich Clas",
-    "401811944": "Cadillac Ch",
-    "401811958": "Puntacana",
-    "401811948": "The CJ Cup",
-    "401811938": "Valspar",
-    "401811939": "Houston Op",
-    "401811940": "Texas Open",
-    "401811941": "The Masters",
-    "401811942": "Heritage",
-    "401811951": "Canadian Op",
-    "401811950": "Memorial",
-    "401811947": "PGA Champ",
-    "401465538": "Barbasol",
-    "401811955": "Scottish Op",
-    "401811961": "Wyndham",
-    "401811962": "FedEx St.J",
-    "401811963": "BMW Champ",
-    "401811964": "TOUR CHAMP",
-    "401811956": "ISCO Champ",
-    "401811945": "Truist Ch",
-    "401811946": "Myrtle Be",
-    "401811953": "Travelers"
+    "401916371": "The AmEx",
+    "401916373": "AT&T Pro-Am",
+    "401916374": "WM Phx Open",
+    "401916375": "Genesis Inv",
+    "401916376": "PR Open",
+    "401916377": "Cognizant",
+    "401916378": "Cadillac Ch",
+    "401916379": "The Players",
+    "401916380": "AP Inv",
+    "401916381": "Houston Op",
+    "401916382": "Texas Open",
+    "401916383": "The Masters",
+    "401916384": "Heritage",
+    "401916385": "Zurich Clas",
+    "401916386": "The CJ Cup",
+    "401916387": "Valspar Chp",
+    "401916388": "Truist Chp",
+    "401916389": "Myrtle Bch",
+    "401916390": "PGA Champ",
+    "401916392": "Memorial",
+    "401916393": "Canadian Op",
+    "401916395": "Travelers",
+    "401916396": "John Deere",
+    "401916397": "Scottish Op",
+    "401916398": "ISCO Champ",
+    "401916400": "Puntacana",   
+    "401916402": "Sompo Chmp",
+    "401916403": "Greensboro",
+    "401916404": "FedEx St.J",
+    "401916405": "BMW Champ",
+    "401916406": "TOUR CHAMP",
+    "401948594": "Biltmore Ch",
+    "401948595": "Bank of Ut",
+    "401948596": "Baycurrent",
+    "401948597": "WWT Champ",
+    "401948598": "Butterfield",
+    "401948599": "The RSM",
+    "401948820": "Hero World"
 }
 """
 
 MAJOR_MAPPING = """
 {
-    "401811937": "#003361",
+    "401811937": "#003361", 
     "401811941": "#006747",
     "401811947": "#00205B",
     "401811952": "#003865",
-    "401811957": "#1A1C3C",
-    "401811962": "#4d148c",
-    "401811963": "#4d148c",
-    "401811964": "#4d148c",
-    "401811935": "#965115",
-    "401811942": "#965115",
-    "401811944": "#965115",
-    "401811945": "#965115",
-    "401811950": "#965115",
-    "401811953": "#965115"
+    "401811957": "#1A1C3C"   
 }
 """
 
-def is_square():
-    """True on a 64x64 panel.
+# Signature Events - AT&T, Genesis, Cadillac, AP Inv, RBC Heritage, Truist, Memorial, Travelers
+SIGNATURE_EVENTS = ["401916373", "401916375", "401916378", "401916380", "401916384", "401916388", "401916392", "401916395"]
+# Returns #965115 title bar
 
-    Panels are told apart by SHAPE, never by size: the 128x64 wide panel is
-    also 64 tall.
-    """
-    w, h = canvas.size()
-    return h == w
+# Playoff Events - FedEx St Jude, BMW Champ, Tour Champ
+PLAYOFFS = ["401916404", "401916405", "401916406"]
+# Returns #4d148c title bar
+
+# Fall Series - Biltmore, Bank of Utah, Baycurrent, WWTC, Butterfield, RSM
+FALL_EVENTS = ["401948594", "401948595", "401948596", "401948597", "401948598", "401948599"]
+# Returns #a80303 title bar
+
+# Opposite Events - Genesis, Truist, Scottish Open, The Open
+OPPOSITE_FIELD_EVENTS = ["401916375", "401916388", "401916397", "401916399"]
 
 def main(config):
     renderCategory = []
@@ -248,9 +263,15 @@ def main(config):
     PreTournamentName = TournamentName
     TournamentID = leaderboard["sports"][0]["leagues"][0]["events"][i]["id"]
 
-    # Check if its a major (or The Players) and show a different color in the title bar
+    # Check the type of tournament and show a different color in the title bar
     if TournamentID in MAJOR_MAPPING:
         TitleColor = MajorMapping[TournamentID]
+    elif TournamentID in SIGNATURE_EVENTS:
+        TitleColor = "#965115"
+    elif TournamentID in PLAYOFFS:
+        TitleColor = "#4d148c"
+    elif TournamentID in FALL_EVENTS:
+        TitleColor = "#a80303"
     else:
         TitleColor = "#0039A6"
 
@@ -335,8 +356,7 @@ def main(config):
             return render.Root(
                 show_full_animation = True,
                 delay = int(RotationSpeed) * 1000,
-                # Laid out for 64x32; bound it to that and centre it on the square (64x64); other panels unchanged.
-                child = (render.Box(width = canvas.width(), height = canvas.height(), child = render.Box(width = 64, height = 32, child = render.Animation(children = renderCategory)))) if is_square() else render.Animation(children = renderCategory),
+                child = render.Animation(children = renderCategory),
             )
 
         elif status == "pre":
@@ -353,45 +373,7 @@ def main(config):
             # show what event is coming up next
             return render.Root(
                 show_full_animation = True,
-                # Centre the block on the square (64x64); other panels unchanged.
-                child = (render.Box(width = canvas.width(), height = canvas.height(), child = render.Column(
-                    main_align = "start",
-                    cross_align = "start",
-                    children = [
-                        render.Row(
-                            expanded = True,
-                            main_align = "space_between",
-                            cross_align = "end",
-                            children = [
-                                render.Box(width = 64, height = 5, color = "#0039A6", child = render.Text(content = Title, color = "#FFF", font = mainFont)),
-                            ],
-                        ),
-                        render.Row(
-                            expanded = True,
-                            main_align = "space_between",
-                            cross_align = "end",
-                            children = [
-                                render.Box(width = 64, height = 12, color = "#000", child = render.Text(content = "Next event...", color = "#FFF", font = mainFont)),
-                            ],
-                        ),
-                        render.Row(
-                            expanded = True,
-                            main_align = "space_between",
-                            cross_align = "end",
-                            children = [
-                                render.Marquee(width = 64, height = 12, child = render.Text(content = PreTournamentName + " - " + Location, color = "#FFF", font = mainFont)),
-                            ],
-                        ),
-                        render.Row(
-                            expanded = True,
-                            main_align = "space_between",
-                            cross_align = "end",
-                            children = [
-                                render.Box(width = 64, height = 10, color = "#000", child = render.Text(content = StartDate + " - " + EndDate, color = "#FFF", font = mainFont)),
-                            ],
-                        ),
-                    ],
-                ))) if is_square() else render.Column(
+                child = render.Column(
                     main_align = "start",
                     cross_align = "start",
                     children = [
@@ -703,18 +685,7 @@ def getPlayerFontColor(HolesCompleted, ColorGradient):
 
 def OppositeFieldCheck(ID):
     # check the ID of the event, and if its a tournament with an opposite field go to the second event in the API
-    i = 0
-    if ID == "401811945":  # Truist -> Myrtle Beach
-        i = 1
-    elif ID == "401811957":  # The Open -> Barracuda
-        i = 1
-    elif ID == "401811955":  # Scottish Open -> ISCO Champ
-        i = 1
-    elif ID == "401811935":  # AP Inv -> Puerto Rico
-        i = 1
-    else:
-        i = 0
-    return i
+    return 1 if ID in OPPOSITE_FIELD_EVENTS else 0
 
 RotationOptions = [
     schema.Option(
@@ -777,9 +748,16 @@ def get_schema():
     )
 
 def get_cachable_data(url, timeout):
-    res = http.get(url = url, ttl_seconds = timeout)
+    res = http.get(
+        url = url,
+        ttl_seconds = timeout,
+        headers = {
+            "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+            "Accept": "application/json, text/plain, */*",
+        },
+    )
 
     if res.status_code != 200:
-        fail("request to %s failed with status code: %d - %s" % (url, res.status_code, res.body()))
+        fail("Request failed: %s (HTTP %d)" % (url, res.status_code))
 
     return res.body()
