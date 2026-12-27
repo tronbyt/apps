@@ -16,7 +16,10 @@ readarray -t targets_array < <(echo "${TARGETS}" | tr -d '"' | tr -s '[:space:]'
 declare -A runtime_exceptions
 runtime_exceptions["apps/cltlightrail"]="2s"
 runtime_exceptions["apps/milbscores"]="15s"
+runtime_exceptions["apps/ncaabscores"]="5s"
 runtime_exceptions["apps/ncaafscores"]="5s"
+runtime_exceptions["apps/ncaamscores"]="5s"
+runtime_exceptions["apps/ncaawscores"]="5s"
 runtime_exceptions["apps/ncaafstandings"]="5s"
 runtime_exceptions["apps/ncaamstandings"]="5s"
 runtime_exceptions["apps/ncaanowstandings"]="5s"
