@@ -78,6 +78,21 @@ SQ_LINE = 60
 # small, visibly breaks the speaker cabinet's symmetry (checked side by side).
 SQ_ASSET = 32
 
+# 2x (128x64) panel. Square panels are never 2x, so the SQ_* layout above is
+# untouched. Halving the frame delay keeps marquees at their 1x on-panel speed
+# and doubles the frame budget to 600, which covers the wider 2x viewports at
+# the same string limits: terminus-12 advances 6px, so a 78px line takes
+# 6n + 77 frames. The art fills the text block's height; the 16x16 embedded
+# assets are drawn at an exact 2x and centred in it, as on the square panel.
+IS_2X = canvas.is2x()
+SCALE = 2 if IS_2X else 1
+FONT = "terminus-12" if IS_2X else "tom-thumb"
+FRAME_DELAY = 25 if IS_2X else 50
+TEXT_H = 22 * SCALE
+ART = 44 if IS_2X else 16
+ASSET = 32 if IS_2X else 16
+LINE_W = 78 if IS_2X else 45
+
 # Bytes legal in a URL host besides letters and digits: % - . : [ ] _ ~
 HOST_PUNCT = [37, 45, 46, 58, 91, 93, 95, 126]
 
@@ -105,25 +120,26 @@ def main(config):
     if base == "" and ip != "":
         base = base_url(ip)
     if base == "":
-        return render.Root(child = demo_card())
+        return render.Root(delay = FRAME_DELAY, child = demo_card())
     if not valid_host(base):
-        return render.Root(child = unreachable_card(base, label, "Check speaker IP"))
+        return render.Root(delay = FRAME_DELAY, child = unreachable_card(base, label, "Check speaker IP"))
 
     d = get_now(base)
     if d == None:
-        return render.Root(child = unreachable_card(base, label, "Speaker unreachable"))
+        return render.Root(delay = FRAME_DELAY, child = unreachable_card(base, label, "Speaker unreachable"))
 
     st = d.get("st", "PLAYING")
     if st == "STOPPED" or st == "NO_MEDIA_PRESENT":
         if config.bool("hide_idle", True):
             return []
-        return render.Root(child = idle_card(label))
+        return render.Root(delay = FRAME_DELAY, child = idle_card(label))
 
     title = d.get("ti", "")
     if title == "":
         title = "(no track info)"
     art = art_widget(art_url(d.get("art", ""), base, config.bool("remote_art", False)))
     return render.Root(
+        delay = FRAME_DELAY,
         child = panel_card(art, title, d.get("ar", ""), d.get("al", ""), glyph(st), label, AMBER),
     )
 
@@ -412,17 +428,9 @@ def is_square():
     ambiguous between them. The slack keeps a merely tallish panel - 64x40 -
     on the wide branch.
 
-    On scale, precisely, because the SQ_* constants below are absolute pixel
-    counts and only hold on a 64-unit canvas: canvas.size() reports the
-    DOUBLED canvas only for an app whose manifest sets `supports2x: true`
-    (pixlet clears the 2x flag otherwise, and size() returns the scaled
-    dimensions). This app's manifest does not set it, so canvas.size() is
-    always the logical panel - 64x32 or 64x64 - and rendering at 2x is pure
-    magnification of a 64-unit card. That is the precondition that keeps a
-    fixed 64-wide layout centred instead of stranded in the corner of a
-    128x128 canvas; opting into supports2x later would mean scaling SQ_ART,
-    the line widths and the status bar to match. The predicate itself needs
-    no change either way - it is already correct at both scales."""
+    The SQ_* constants are absolute pixel counts on a 64-unit canvas, which a
+    square panel always is: square panels are never 2x, so only the wide card
+    scales."""
     w, h = canvas.size()
     return h * 2 > w + 16
 
@@ -435,28 +443,32 @@ def panel_card(art, title, artist, album, state_glyph, label, label_color):
 
 def card(art, title, artist, album, state_glyph, label, label_color):
     """16px art | three tom-thumb marquee lines, over a 7px status bar:
-    play-state glyph + room label. 2 + 22 + 1 + 7 = 32."""
+    play-state glyph + room label. 2 + 22 + 1 + 7 = 32. At 2x every row
+    doubles and the art grows to 44px, the full height of the text block."""
     return render.Column(
         children = [
-            render.Box(width = 64, height = 2),
+            render.Box(width = 64 * SCALE, height = 2 * SCALE),
             render.Row(
                 children = [
-                    render.Padding(pad = (1, 3, 0, 0), child = art),
                     render.Padding(
-                        pad = (2, 0, 0, 0),
+                        pad = (SCALE, (TEXT_H - ART) // 2, 0, 0),
+                        child = render.Box(width = ART, height = ART, child = art),
+                    ),
+                    render.Padding(
+                        pad = (2 * SCALE, 0, 0, 0),
                         child = render.Column(
                             children = [
                                 line(title, WHITE),
-                                render.Box(width = 1, height = 2),
+                                render.Box(width = 1, height = 2 * SCALE),
                                 line(artist, DIM),
-                                render.Box(width = 1, height = 2),
+                                render.Box(width = 1, height = 2 * SCALE),
                                 line(album, FAINT),
                             ],
                         ),
                     ),
                 ],
             ),
-            render.Box(width = 64, height = 1, color = RULE),
+            render.Box(width = 64 * SCALE, height = SCALE, color = RULE),
             status_bar(state_glyph, label, label_color),
         ],
     )
@@ -485,18 +497,19 @@ def square_card(art, title, artist, state_glyph, label, label_color):
 def status_bar(state_glyph, label, label_color):
     """Play-state glyph + room label. 64x7 on either panel - the wide card's
     bar was already full-width, so the square one keeps it pixel for pixel
-    (and with it MAX_LABEL, which is tuned to this 55px marquee)."""
+    (and with it MAX_LABEL, which is tuned to this 55px marquee). Doubled
+    at 2x."""
     return render.Box(
-        width = 64,
-        height = 7,
+        width = 64 * SCALE,
+        height = 7 * SCALE,
         child = render.Row(
             children = [
-                render.Padding(pad = (1, 1, 0, 0), child = render.Box(width = 5, height = 5, child = state_glyph)),
+                render.Padding(pad = (SCALE, SCALE, 0, 0), child = render.Box(width = 5 * SCALE, height = 5 * SCALE, child = state_glyph)),
                 render.Padding(
-                    pad = (2, 1, 0, 0),
+                    pad = (2 * SCALE, SCALE, 0, 0),
                     child = render.Marquee(
-                        width = 55,
-                        child = render.Text(fit(label, MAX_LABEL), font = "tom-thumb", color = label_color),
+                        width = 55 * SCALE,
+                        child = render.Text(fit(label, MAX_LABEL), font = FONT, color = label_color),
                     ),
                 ),
             ],
@@ -517,8 +530,8 @@ def sq_line(text, color):
 
 def line(text, color):
     return render.Marquee(
-        width = 45,
-        child = render.Text(fit(text, MAX_LINE), font = "tom-thumb", color = color),
+        width = LINE_W,
+        child = render.Text(fit(text, MAX_LINE), font = FONT, color = color),
     )
 
 def fit(s, limit):
@@ -548,7 +561,7 @@ def art_widget(url):
     body = get_art(url)
     if body == None:
         return asset_image(SPEAKER)
-    px = SQ_ART if is_square() else 16
+    px = SQ_ART if is_square() else ART
     img = render.Image(src = body, width = px, height = px)
     cache.set(art_ok_key(url), "1", ttl_seconds = ART_TTL)
     return img
@@ -556,30 +569,31 @@ def art_widget(url):
 def asset_image(src):
     """One of the two embedded 16x16 pixel-art tiles, at the size its panel
     wants: 16 on the 2:1 panel, an exact 2x on the square one (SQ_ASSET), so
-    the drawn pixels stay square inside the 40px art frame."""
-    px = SQ_ASSET if is_square() else 16
+    the drawn pixels stay square inside the 40px art frame; likewise 32
+    inside the 44px frame at 2x."""
+    px = SQ_ASSET if is_square() else ASSET
     return render.Image(src = src, width = px, height = px)
 
 def glyph(st):
     if st == "PAUSED_PLAYBACK" or st == "PAUSED_RECORDING":
         return render.Row(
             children = [
-                render.Box(width = 2, height = 5, color = AMBER),
-                render.Box(width = 1, height = 5),
-                render.Box(width = 2, height = 5, color = AMBER),
+                render.Box(width = 2 * SCALE, height = 5 * SCALE, color = AMBER),
+                render.Box(width = SCALE, height = 5 * SCALE),
+                render.Box(width = 2 * SCALE, height = 5 * SCALE, color = AMBER),
             ],
         )
     if st == "STOPPED":
-        return render.Box(width = 4, height = 4, color = DIM)
+        return render.Box(width = 4 * SCALE, height = 4 * SCALE, color = DIM)
 
     # PLAYING / TRANSITIONING: a blocky right-pointing triangle
     return render.Row(
         cross_align = "center",
         children = [
-            render.Box(width = 1, height = 5, color = GREEN),
-            render.Box(width = 1, height = 5, color = GREEN),
-            render.Box(width = 1, height = 3, color = GREEN),
-            render.Box(width = 1, height = 1, color = GREEN),
+            render.Box(width = SCALE, height = 5 * SCALE, color = GREEN),
+            render.Box(width = SCALE, height = 5 * SCALE, color = GREEN),
+            render.Box(width = SCALE, height = 3 * SCALE, color = GREEN),
+            render.Box(width = SCALE, height = SCALE, color = GREEN),
         ],
     )
 
@@ -617,7 +631,7 @@ def unreachable_card(base, label, why):
         why,
         host,
         "",
-        render.Box(width = 4, height = 4, color = RED),
+        render.Box(width = 4 * SCALE, height = 4 * SCALE, color = RED),
         label,
         DIM,
     )

@@ -72,6 +72,51 @@ DARKGREY = "#4A4A4A"
 AMBER = "#FFA33A"
 RED = "#FF3B30"
 
+# Layout geometry, described in 1x pixels throughout the comments below; a 2x
+# canvas doubles every size and swaps in terminus fonts of matching size.
+IS_2X = canvas.is2x()
+SCALE = 2 if IS_2X else 1
+
+FONT = "terminus-16" if IS_2X else "tb-8"
+SMALL_FONT = "terminus-12" if IS_2X else "tom-thumb"
+
+PANEL_WIDTH = 64 * SCALE  # wide and square layouts are both 64 columns at 1x
+WIDE_HEIGHT = 32 * SCALE
+TOP_HEIGHT = 25 * SCALE  # pregame/idle/not-found area above the marquee
+MARQUEE_HEIGHT = 7 * SCALE
+STATUS_WIDTH = 27 * SCALE
+RULE = SCALE  # DARKGREY separator thickness
+BAND_WIDTH = 36 * SCALE
+BAND_HEIGHT = 16 * SCALE
+BAND_LOGO = 13 * SCALE
+BAND_PIP_X = 34 * SCALE
+BAND_PIP_Y = 4 * SCALE
+BALL = 3 * SCALE
+PIP_WIDTH = SCALE
+PIP_HEIGHT = 2 * SCALE
+PRE_PANEL_WIDTH = 18 * SCALE
+PRE_LOGO = 12 * SCALE
+IDLE_LOGO = 22 * SCALE
+NOTFOUND_BOX = 18 * SCALE
+SQ_BAND_HEIGHT = 20 * SCALE
+SQ_LOGO = 18 * SCALE
+SQ_NAME_WIDTH = 24 * SCALE
+SQ_NAME_HEIGHT = 8 * SCALE
+SQ_TAG_HEIGHT = 6 * SCALE
+SQ_RIGHT_X = 44 * SCALE
+SQ_RIGHT_X_PRE = 43 * SCALE
+SQ_RIGHT_WIDTH = 15 * SCALE
+SQ_RIGHT_WIDTH_PRE = 16 * SCALE
+SQ_PIP_X = 61 * SCALE
+SQ_PIP_Y = 6 * SCALE
+SQ_STATUS_HEIGHT = 23 * SCALE
+SQ_PRE_STATUS_HEIGHT = 16 * SCALE
+SQ_BODY_HEIGHT = 57 * SCALE
+SQ_IDLE_LOGO = 32 * SCALE
+SQ_NOTFOUND_BOX = 22 * SCALE
+LOGO_FETCH = 44 * SCALE  # ESPN combiner size; covers the largest logo cell
+FRAME_DELAY = 25 if IS_2X else 50  # ms; keeps 2x marquees at the 1x scroll speed
+
 def main(config):
     team = config.str("team", "OSU").strip().upper()
     if team == "":
@@ -485,7 +530,7 @@ def get_logo(url, abbr, kp):
     outage can't abort renders: the http.get only runs when we have no cached
     copy AND no recent failure. Returns None on failure - callers draw a
     colored box."""
-    ck = kp + "l:" + abbr
+    ck = kp + ("l2:" if IS_2X else "l:") + abbr
     cached = cache.get(ck)
     if cached != None:
         return base64.decode(cached)
@@ -497,7 +542,7 @@ def get_logo(url, abbr, kp):
 
     if url.startswith("https://a.espncdn.com/i/"):
         path = url[len("https://a.espncdn.com"):].replace("/teamlogos/ncaa/500/", "/teamlogos/ncaa/500-dark/")
-        url = "https://a.espncdn.com/combiner/i?img=" + path + "&h=44&w=44"
+        url = "https://a.espncdn.com/combiner/i?img=" + path + "&h=" + str(LOGO_FETCH) + "&w=" + str(LOGO_FETCH)
     resp = http.get(url, ttl_seconds = LOGO_TTL)
     body = resp.body()
     if resp.status_code != 200 or not is_image(body):
@@ -585,19 +630,19 @@ def logo_cell(team, size, kp):
         width = size,
         height = size,
         color = team["color"],
-        child = render.Text(team["abbr"][0:1], font = "tom-thumb", color = text_on(team["color"])),
+        child = render.Text(team["abbr"][0:1], font = SMALL_FONT, color = text_on(team["color"])),
     )
 
-def marquee_strip(text, color, height = 7):
+def marquee_strip(text, color, height = MARQUEE_HEIGHT):
     if text == "":
-        return render.Box(width = 64, height = height, color = "#111111")
+        return render.Box(width = PANEL_WIDTH, height = height, color = "#111111")
     return render.Box(
-        width = 64,
+        width = PANEL_WIDTH,
         height = height,
         color = color,
         child = render.Marquee(
-            width = 64,
-            child = render.Text(" " + text[0:120], font = "tom-thumb", color = text_on(color)),
+            width = PANEL_WIDTH,
+            child = render.Text(" " + text[0:120], font = SMALL_FONT, color = text_on(color)),
         ),
     )
 
@@ -611,45 +656,45 @@ def live_view(game, final, kp):
     left = []
     if final:
         fin = "F/OT" if game["period"] > 4 else "FIN"
-        left = [render.Text(fin, font = "tb-8", color = WHITE)]
+        left = [render.Text(fin, font = FONT, color = WHITE)]
 
         # AP tags for the ranked side(s): amber rank + grey abbr, the same
         # idiom as the AP marquee. (tom-thumb's "#" glyph renders as a blob,
         # so no "#N" - verified on-panel.)
         tags = [t for t in [game["away"], game["home"]] if ranked(t)]
         if len(tags) > 0:
-            left.append(render.Box(width = 27, height = 3))
+            left.append(render.Box(width = STATUS_WIDTH, height = 3 * SCALE))
         for t in tags:
             left.append(render.Row(children = [
-                render.Text(str(t["rank"]), font = "tom-thumb", color = AMBER),
-                render.Box(width = 2, height = 1),
-                render.Text(t["abbr"], font = "tom-thumb", color = GREY),
+                render.Text(str(t["rank"]), font = SMALL_FONT, color = AMBER),
+                render.Box(width = 2 * SCALE, height = SCALE),
+                render.Text(t["abbr"], font = SMALL_FONT, color = GREY),
             ]))
     elif game["status_name"] == "STATUS_HALFTIME":
-        left = [render.Text("HALF", font = "tb-8", color = WHITE)]
+        left = [render.Text("HALF", font = FONT, color = WHITE)]
     else:
         left = [
-            render.Text(quarter_label(game), font = "tom-thumb", color = GREY),
-            render.Text(game["clock"], font = "tb-8", color = WHITE),
+            render.Text(quarter_label(game), font = SMALL_FONT, color = GREY),
+            render.Text(game["clock"], font = FONT, color = WHITE),
         ]
         if sit != None and sit["valid"]:
             spot_color = RED if sit["red"] else AMBER
-            left.append(render.Box(width = 27, height = 2))
-            left.append(render.Text(compact_down(sit["down_text"]), font = "tom-thumb", color = WHITE))
-            left.append(render.Text(compact_spot(sit["spot"]), font = "tom-thumb", color = spot_color))
+            left.append(render.Box(width = STATUS_WIDTH, height = 2 * SCALE))
+            left.append(render.Text(compact_down(sit["down_text"]), font = SMALL_FONT, color = WHITE))
+            left.append(render.Text(compact_spot(sit["spot"]), font = SMALL_FONT, color = spot_color))
 
     return render.Row(
         children = [
             render.Box(
-                width = 27,
-                height = 32,
+                width = STATUS_WIDTH,
+                height = WIDE_HEIGHT,
                 child = render.Column(
                     main_align = "center",
                     cross_align = "center",
                     children = left,
                 ),
             ),
-            render.Box(width = 1, height = 32, color = DARKGREY),
+            render.Box(width = RULE, height = WIDE_HEIGHT, color = DARKGREY),
             render.Column(
                 children = [
                     band(game["away"], game, sit, False, kp),
@@ -671,36 +716,36 @@ def band(team, game, sit, is_home, kp):
     if sit != None and game["state"] == "in":
         touts = sit["hto"] if is_home else sit["ato"]
 
-    name_row = [render.Text(team["abbr"], font = "tom-thumb", color = accent_on(bg, team["alt"]))]
+    name_row = [render.Text(team["abbr"], font = SMALL_FONT, color = accent_on(bg, team["alt"]))]
     if has_ball:
         ball_color = RED if sit["red"] else AMBER
         if len(team["abbr"]) < 4:
             # 4-char names already end in a blank 1px advance column; an
             # extra spacer would push the ball into the pip column (UCLA).
-            name_row.append(render.Box(width = 1, height = 1))
-        name_row.append(render.Box(width = 3, height = 3, color = ball_color))
+            name_row.append(render.Box(width = SCALE, height = SCALE))
+        name_row.append(render.Box(width = BALL, height = BALL, color = ball_color))
 
     pips = []
     if touts >= 0:
         for i in range(3):
-            pips.append(render.Box(width = 1, height = 2, color = WHITE if i < touts else "#333333"))
+            pips.append(render.Box(width = PIP_WIDTH, height = PIP_HEIGHT, color = WHITE if i < touts else "#333333"))
             if i < 2:
-                pips.append(render.Box(width = 1, height = 1))
+                pips.append(render.Box(width = PIP_WIDTH, height = SCALE))
 
     return render.Stack(
         children = [
-            render.Box(width = 36, height = 16, color = bg),
+            render.Box(width = BAND_WIDTH, height = BAND_HEIGHT, color = bg),
             render.Padding(
-                pad = (1, 1, 0, 0),
+                pad = (SCALE, SCALE, 0, 0),
                 child = render.Row(
                     children = [
-                        logo_cell(team, 13, kp),
+                        logo_cell(team, BAND_LOGO, kp),
                         render.Padding(
-                            pad = (1, 0, 0, 0),
+                            pad = (SCALE, 0, 0, 0),
                             child = render.Column(
                                 children = [
                                     render.Row(cross_align = "center", children = name_row),
-                                    render.Text(team["score"], font = "tb-8", color = WHITE),
+                                    render.Text(team["score"], font = FONT, color = WHITE),
                                 ],
                             ),
                         ),
@@ -708,7 +753,7 @@ def band(team, game, sit, is_home, kp):
                 ),
             ),
             render.Padding(
-                pad = (34, 4, 0, 0),
+                pad = (BAND_PIP_X, BAND_PIP_Y, 0, 0),
                 child = render.Column(children = pips),
             ),
         ],
@@ -721,14 +766,14 @@ def pregame_root(game, team, kick, kp):
     away, home = game["away"], game["home"]
     focus = focus_side(game, team)
     left = render.Box(
-        width = 27,
-        height = 25,
+        width = STATUS_WIDTH,
+        height = TOP_HEIGHT,
         child = render.Column(
             main_align = "center",
             cross_align = "center",
             children = [
-                render.Text("TODAY", font = "tom-thumb", color = GREY),
-                render.Text(kick.format("3:04"), font = "tb-8", color = WHITE),
+                render.Text("TODAY", font = SMALL_FONT, color = GREY),
+                render.Text(kick.format("3:04"), font = FONT, color = WHITE),
             ],
         ),
     )
@@ -737,14 +782,14 @@ def pregame_root(game, team, kick, kp):
         children = [
             render.Row(children = [
                 left,
-                render.Box(width = 1, height = 25, color = DARKGREY),
+                render.Box(width = RULE, height = TOP_HEIGHT, color = DARKGREY),
                 pre_panel(away, kp),
                 pre_panel(home, kp),
             ]),
             marquee_strip(marq, focus["color"]),
         ],
     )
-    return render.Root(child = body, show_full_animation = True)
+    return render.Root(child = body, show_full_animation = True, delay = FRAME_DELAY)
 
 def pre_tag(t):
     tag = "AP" + str(t["rank"]) + " " if ranked(t) else ""
@@ -757,16 +802,16 @@ def pre_panel(team, kp):
     # 18x25: 12px logo + abbr + rank (or record when unranked).
     bottom = "AP" + str(team["rank"]) if ranked(team) else team["record"]
     return render.Box(
-        width = 18,
-        height = 25,
+        width = PRE_PANEL_WIDTH,
+        height = TOP_HEIGHT,
         color = team["color"],
         child = render.Column(
             main_align = "center",
             cross_align = "center",
             children = [
-                logo_cell(team, 12, kp),
-                render.Text(team["abbr"], font = "tom-thumb", color = text_on(team["color"])),
-                render.Text(bottom[0:4], font = "tom-thumb", color = accent_on(team["color"], team["alt"])),
+                logo_cell(team, PRE_LOGO, kp),
+                render.Text(team["abbr"], font = SMALL_FONT, color = text_on(team["color"])),
+                render.Text(bottom[0:4], font = SMALL_FONT, color = accent_on(team["color"], team["alt"])),
             ],
         ),
     )
@@ -816,29 +861,29 @@ def idle_frame(me, line3, marq_next, base, kp):
 
     name_row = []
     if ranked(me):
-        name_row.append(render.Text("AP" + str(me["rank"]), font = "tom-thumb", color = AMBER))
-        name_row.append(render.Box(width = 2, height = 1))
-    name_row.append(render.Text(me["abbr"], font = "tb-8", color = WHITE))
+        name_row.append(render.Text("AP" + str(me["rank"]), font = SMALL_FONT, color = AMBER))
+        name_row.append(render.Box(width = 2 * SCALE, height = SCALE))
+    name_row.append(render.Text(me["abbr"], font = FONT, color = WHITE))
 
     lines = [
         render.Row(cross_align = "end", children = name_row),
     ]
     if me["record"] != "":
-        lines.append(render.Text(me["record"], font = "tom-thumb", color = GREY))
+        lines.append(render.Text(me["record"], font = SMALL_FONT, color = GREY))
     if line3 != "":
-        lines.append(render.Text(line3[0:8], font = "tom-thumb", color = AMBER))
+        lines.append(render.Text(line3[0:8], font = SMALL_FONT, color = AMBER))
 
     body = render.Column(
         children = [
             render.Box(
-                width = 64,
-                height = 25,
+                width = PANEL_WIDTH,
+                height = TOP_HEIGHT,
                 child = render.Row(
                     main_align = "center",
                     cross_align = "center",
                     children = [
-                        logo_cell(me, 22, kp),
-                        render.Box(width = 4, height = 1),
+                        logo_cell(me, IDLE_LOGO, kp),
+                        render.Box(width = 4 * SCALE, height = SCALE),
                         render.Column(cross_align = "center", children = lines),
                     ],
                 ),
@@ -846,7 +891,7 @@ def idle_frame(me, line3, marq_next, base, kp):
             marquee_strip(marq, me["color"]),
         ],
     )
-    return render.Root(child = body, show_full_animation = True)
+    return render.Root(child = body, show_full_animation = True, delay = FRAME_DELAY)
 
 def notfound_root(team):
     """Nothing resolved for this abbreviation. Two different causes land here
@@ -859,24 +904,24 @@ def notfound_root(team):
     body = render.Column(
         children = [
             render.Box(
-                width = 64,
-                height = 25,
+                width = PANEL_WIDTH,
+                height = TOP_HEIGHT,
                 child = render.Row(
                     main_align = "center",
                     cross_align = "center",
                     children = [
                         render.Box(
-                            width = 18,
-                            height = 18,
+                            width = NOTFOUND_BOX,
+                            height = NOTFOUND_BOX,
                             color = "#222222",
-                            child = render.Text("?", font = "tb-8", color = AMBER),
+                            child = render.Text("?", font = FONT, color = AMBER),
                         ),
-                        render.Box(width = 4, height = 1),
+                        render.Box(width = 4 * SCALE, height = SCALE),
                         render.Column(
                             cross_align = "center",
                             children = [
-                                render.Text(team[0:6], font = "tb-8", color = WHITE),
-                                render.Text("NO GAME", font = "tom-thumb", color = GREY),
+                                render.Text(team[0:6], font = FONT, color = WHITE),
+                                render.Text("NO GAME", font = SMALL_FONT, color = GREY),
                             ],
                         ),
                     ],
@@ -885,7 +930,7 @@ def notfound_root(team):
             marquee_strip(marq, "#4A3000"),
         ],
     )
-    return render.Root(child = body, show_full_animation = True)
+    return render.Root(child = body, show_full_animation = True, delay = FRAME_DELAY)
 
 # --------------------------------------------------------- square (64x64)
 #
@@ -904,7 +949,7 @@ def square_rule():
     # The wide layout separates the status column from the bands with a 1px
     # DARKGREY line; on square that line lies down between the tiles and the
     # status band, so the band reads as its own compartment.
-    return render.Box(width = 64, height = 1, color = DARKGREY)
+    return render.Box(width = PANEL_WIDTH, height = RULE, color = DARKGREY)
 
 def square_band(team, game, sit, right, is_home, kp):
     """64x20 team tile: an 18px logo (13px on wide), the AP rank the wide
@@ -941,12 +986,12 @@ def square_band(team, game, sit, right, is_home, kp):
     if sit != None and game["state"] == "in":
         touts = sit["hto"] if is_home else sit["ato"]
 
-    name_row = [render.Text(team["abbr"], font = "tb-8", color = accent_on(bg, team["alt"]))]
+    name_row = [render.Text(team["abbr"], font = FONT, color = accent_on(bg, team["alt"]))]
     if has_ball:
         ball_color = RED if sit["red"] else AMBER
         if len(team["abbr"]) < 4:
-            name_row.append(render.Box(width = 1, height = 1))
-        name_row.append(render.Box(width = 3, height = 3, color = ball_color))
+            name_row.append(render.Box(width = SCALE, height = SCALE))
+        name_row.append(render.Box(width = BALL, height = BALL, color = ball_color))
 
     # Ranks fit here and only here: the tile is 64px wide, so an amber
     # "AP12" sits above the name instead of colliding with the pips.
@@ -954,32 +999,32 @@ def square_band(team, game, sit, right, is_home, kp):
     tag_row = render.Row(
         cross_align = "center",
         children = [
-            render.Text(tag, font = "tom-thumb", color = AMBER),
-            render.Box(width = 1, height = 6),
+            render.Text(tag, font = SMALL_FONT, color = AMBER),
+            render.Box(width = SCALE, height = SQ_TAG_HEIGHT),
         ],
     )
 
     pips = []
     if touts >= 0:
         for i in range(3):
-            pips.append(render.Box(width = 1, height = 2, color = WHITE if i < touts else "#333333"))
+            pips.append(render.Box(width = PIP_WIDTH, height = PIP_HEIGHT, color = WHITE if i < touts else "#333333"))
             if i < 2:
-                pips.append(render.Box(width = 1, height = 1))
+                pips.append(render.Box(width = PIP_WIDTH, height = SCALE))
 
     return render.Stack(
         children = [
-            render.Box(width = 64, height = 20, color = bg),
+            render.Box(width = PANEL_WIDTH, height = SQ_BAND_HEIGHT, color = bg),
             render.Padding(
-                pad = (1, 1, 0, 0),
+                pad = (SCALE, SCALE, 0, 0),
                 child = render.Row(
                     cross_align = "center",
                     children = [
-                        logo_cell(team, 18, kp),
+                        logo_cell(team, SQ_LOGO, kp),
                         render.Padding(
-                            pad = (1, 0, 0, 0),
+                            pad = (SCALE, 0, 0, 0),
                             child = render.Column(children = [tag_row, render.Box(
-                                width = 24,
-                                height = 8,
+                                width = SQ_NAME_WIDTH,
+                                height = SQ_NAME_HEIGHT,
                                 child = render.Row(
                                     expanded = True,
                                     main_align = "start",
@@ -992,23 +1037,23 @@ def square_band(team, game, sit, right, is_home, kp):
                 ),
             ),
             render.Padding(
-                pad = (43 if pre else 44, 0, 0, 0),
+                pad = (SQ_RIGHT_X_PRE if pre else SQ_RIGHT_X, 0, 0, 0),
                 child = render.Box(
-                    width = 16 if pre else 15,
-                    height = 20,
+                    width = SQ_RIGHT_WIDTH_PRE if pre else SQ_RIGHT_WIDTH,
+                    height = SQ_BAND_HEIGHT,
                     child = render.Row(
                         expanded = True,
                         main_align = "end",
                         cross_align = "center",
                         children = [render.Text(
                             right,
-                            font = "tom-thumb" if pre else "tb-8",
+                            font = SMALL_FONT if pre else FONT,
                             color = GREY if pre else WHITE,
                         )],
                     ),
                 ),
             ),
-            render.Padding(pad = (61, 6, 0, 0), child = render.Column(children = pips)),
+            render.Padding(pad = (SQ_PIP_X, SQ_PIP_Y, 0, 0), child = render.Column(children = pips)),
         ],
     )
 
@@ -1020,38 +1065,38 @@ def square_status(game, sit, final):
     exactly as ESPN words it."""
     lines = []
     if final:
-        lines.append(render.Text("F/OT" if game["period"] > 4 else "FIN", font = "tb-8", color = WHITE))
+        lines.append(render.Text("F/OT" if game["period"] > 4 else "FIN", font = FONT, color = WHITE))
 
         # The wide final tags the ranked side(s) down the left column; on
         # square the ranks are already on the tiles, so the room goes to the
         # records instead - the one number a finished game changes.
         for t in [game["away"], game["home"]]:
             if t["record"] != "":
-                lines.append(render.Text(t["abbr"] + " " + t["record"], font = "tom-thumb", color = GREY))
+                lines.append(render.Text(t["abbr"] + " " + t["record"], font = SMALL_FONT, color = GREY))
     elif game["status_name"] == "STATUS_HALFTIME":
-        lines.append(render.Text("HALF", font = "tb-8", color = WHITE))
+        lines.append(render.Text("HALF", font = FONT, color = WHITE))
     elif sit != None and sit["valid"]:
         # Quarter and clock share one row so down and spot get one each.
         lines.append(render.Row(
             cross_align = "center",
             children = [
-                render.Text(quarter_label(game), font = "tom-thumb", color = GREY),
-                render.Box(width = 3, height = 1),
-                render.Text(game["clock"], font = "tb-8", color = WHITE),
+                render.Text(quarter_label(game), font = SMALL_FONT, color = GREY),
+                render.Box(width = 3 * SCALE, height = SCALE),
+                render.Text(game["clock"], font = FONT, color = WHITE),
             ],
         ))
-        lines.append(render.Text(sit["down_text"][0:15], font = "tom-thumb", color = WHITE))
-        lines.append(render.Text(sit["spot"][0:15], font = "tom-thumb", color = RED if sit["red"] else AMBER))
+        lines.append(render.Text(sit["down_text"][0:15], font = SMALL_FONT, color = WHITE))
+        lines.append(render.Text(sit["spot"][0:15], font = SMALL_FONT, color = RED if sit["red"] else AMBER))
     else:
         # Between plays there is no down to show, so the clock stacks under
         # the quarter the way it does on the wide panel instead of leaving
         # two empty rows below a single line.
-        lines.append(render.Text(quarter_label(game), font = "tom-thumb", color = GREY))
-        lines.append(render.Text(game["clock"], font = "tb-8", color = WHITE))
+        lines.append(render.Text(quarter_label(game), font = SMALL_FONT, color = GREY))
+        lines.append(render.Text(game["clock"], font = FONT, color = WHITE))
 
     return render.Box(
-        width = 64,
-        height = 23,
+        width = PANEL_WIDTH,
+        height = SQ_STATUS_HEIGHT,
         child = render.Column(main_align = "center", cross_align = "center", children = lines),
     )
 
@@ -1077,77 +1122,77 @@ def square_pregame_root(game, team, kick, kp):
             square_band(home, game, None, home["record"][0:4], True, kp),
             square_rule(),
             render.Box(
-                width = 64,
-                height = 16,
+                width = PANEL_WIDTH,
+                height = SQ_PRE_STATUS_HEIGHT,
                 child = render.Column(
                     main_align = "center",
                     cross_align = "center",
                     children = [
-                        render.Text("TODAY", font = "tom-thumb", color = GREY),
-                        render.Text(kick.format("3:04"), font = "tb-8", color = WHITE),
+                        render.Text("TODAY", font = SMALL_FONT, color = GREY),
+                        render.Text(kick.format("3:04"), font = FONT, color = WHITE),
                     ],
                 ),
             ),
             marquee_strip(pre_tag(away) + " @ " + pre_tag(home), focus["color"]),
         ],
     )
-    return render.Root(child = body, show_full_animation = True)
+    return render.Root(child = body, show_full_animation = True, delay = FRAME_DELAY)
 
 def square_idle_root(me, line3, marq, kp):
     """One team, so the height goes to the crest: a 32px logo (22px on wide,
     where it has to share the row with the text) over the identity lines."""
     name_row = []
     if ranked(me):
-        name_row.append(render.Text("AP" + str(me["rank"]), font = "tom-thumb", color = AMBER))
-        name_row.append(render.Box(width = 2, height = 1))
-    name_row.append(render.Text(me["abbr"], font = "tb-8", color = WHITE))
+        name_row.append(render.Text("AP" + str(me["rank"]), font = SMALL_FONT, color = AMBER))
+        name_row.append(render.Box(width = 2 * SCALE, height = SCALE))
+    name_row.append(render.Text(me["abbr"], font = FONT, color = WHITE))
 
-    lines = [logo_cell(me, 32, kp), render.Box(width = 1, height = 2), render.Row(cross_align = "end", children = name_row)]
+    lines = [logo_cell(me, SQ_IDLE_LOGO, kp), render.Box(width = SCALE, height = 2 * SCALE), render.Row(cross_align = "end", children = name_row)]
     if me["record"] != "":
-        lines.append(render.Text(me["record"], font = "tom-thumb", color = GREY))
+        lines.append(render.Text(me["record"], font = SMALL_FONT, color = GREY))
     if line3 != "":
         # 14 chars here against the wide layout's 8: the line has the whole
         # panel to itself instead of a 40px gap beside a logo.
-        lines.append(render.Text(line3[0:14], font = "tom-thumb", color = AMBER))
+        lines.append(render.Text(line3[0:14], font = SMALL_FONT, color = AMBER))
 
     body = render.Column(
         children = [
             render.Box(
-                width = 64,
-                height = 57,
+                width = PANEL_WIDTH,
+                height = SQ_BODY_HEIGHT,
                 child = render.Column(main_align = "center", cross_align = "center", children = lines),
             ),
             marquee_strip(marq, me["color"]),
         ],
     )
-    return render.Root(child = body, show_full_animation = True)
+    return render.Root(child = body, show_full_animation = True, delay = FRAME_DELAY)
 
 def square_notfound_root(team, marq):
     body = render.Column(
         children = [
             render.Box(
-                width = 64,
-                height = 57,
+                width = PANEL_WIDTH,
+                height = SQ_BODY_HEIGHT,
                 child = render.Column(
                     main_align = "center",
                     cross_align = "center",
                     children = [
                         render.Box(
-                            width = 22,
-                            height = 22,
+                            width = SQ_NOTFOUND_BOX,
+                            height = SQ_NOTFOUND_BOX,
                             color = "#222222",
-                            child = render.Text("?", font = "tb-8", color = AMBER),
+                            child = render.Text("?", font = FONT, color = AMBER),
                         ),
-                        render.Box(width = 1, height = 3),
-                        render.Text(team[0:8], font = "tb-8", color = WHITE),
-                        render.Text("NO GAME", font = "tom-thumb", color = GREY),
+                        render.Box(width = SCALE, height = 3 * SCALE),
+                        render.Text(team[0:8], font = FONT, color = WHITE),
+                        render.Text("NO GAME", font = SMALL_FONT, color = GREY),
                     ],
                 ),
             ),
             marquee_strip(marq, "#4A3000"),
         ],
     )
-    return render.Root(child = body, show_full_animation = True)
+    return render.Root(child = body, show_full_animation = True, delay = FRAME_DELAY)
 
 # -------------------------------------------------------------------- schema
 

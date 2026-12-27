@@ -7,10 +7,11 @@ author: Robert Ison
 recommendedInterval: 10
 fileName: military_news.star
 packageName: militarynews
+supports2x: true
 supports64x64: true
 category: news
 tags:
   - tech
   - news
 published: '2024-08-20T15:31:26Z'
-updated: '2026-10-23T03:16:42Z'
+updated: '2026-12-22T00:39:12Z'

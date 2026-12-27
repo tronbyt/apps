@@ -7,9 +7,42 @@ Author: LunchBox8484
 
 load("encoding/json.star", "json")
 load("http.star", "http")
-load("render.star", "render")
+load("render.star", "canvas", "render")
 load("schema.star", "schema")
 load("time.star", "time")
+
+IS_2X = canvas.is2x()
+SCALE = 2 if IS_2X else 1
+WIDTH = 64 * SCALE
+
+TOP_ROW_HEIGHT = 8 * SCALE
+COMPACT_ROW_HEIGHT = 12 * SCALE
+COMPACT_IMAGE_BOX = 16 * SCALE
+COMPACT_TEXT_BOX = 24 * SCALE
+
+# 64x32 keeps the original logo sizes so existing displays don't change.
+FULL_LOGO_SIZE = COMPACT_ROW_HEIGHT if IS_2X else 30
+RETRO_TEAM_NAME_WIDTH = 40 * SCALE
+RETRO_RECORD_WIDTH = 26 * SCALE
+HORIZONTAL_PANEL_WIDTH = WIDTH // 2
+HORIZONTAL_PANEL_HEIGHT = 24 * SCALE
+HORIZONTAL_SCORE_HEIGHT = 8 * SCALE
+HORIZONTAL_SCORE_OFFSET = HORIZONTAL_PANEL_HEIGHT - HORIZONTAL_SCORE_HEIGHT
+HORIZONTAL_LOGO_SIZE = min(HORIZONTAL_PANEL_WIDTH, HORIZONTAL_PANEL_HEIGHT) if IS_2X else HORIZONTAL_PANEL_WIDTH
+STADIUM_BORDER_WIDTH = SCALE
+STADIUM_ROW_HEIGHT = 10 * SCALE
+STADIUM_INNER_PADDING = 3 * SCALE
+DEFAULT_TIME_BOX_WIDTH = 20 * SCALE
+WIDE_TIME_BOX_INCREMENT = 4 * SCALE
+RANK_BADGE_HEIGHT = 5 * SCALE
+RANK_ONE_DIGIT_WIDTH = 4 * SCALE
+RANK_TWO_DIGIT_WIDTH = 8 * SCALE
+
+TEAM_FONT = "terminus-20" if IS_2X else "Dina_r400-6"
+SCORE_FONT = "terminus-20" if IS_2X else "Dina_r400-6"
+COMPACT_FONT = "terminus-14-light" if IS_2X else "CG-pixel-3x5-mono"
+HEADER_FONT = "terminus-14" if IS_2X else "tb-8"
+RANK_FONT = "6x10" if IS_2X else "CG-pixel-3x5-mono"
 
 CACHE_TTL_SECONDS = 60
 DEFAULT_LOCATION = """
@@ -258,12 +291,12 @@ def main(config):
             gameTime = ""
             homeScoreColor = "#fff"
             awayScoreColor = "#fff"
-            teamFont = "Dina_r400-6"
-            scoreFont = "Dina_r400-6"
+            teamFont = TEAM_FONT
+            scoreFont = SCORE_FONT
 
             if gameStatus == "pre":
                 gameTime = s["date"]
-                scoreFont = "CG-pixel-3x5-mono"
+                scoreFont = COMPACT_FONT
                 convertedTime = time.parse_time(gameTime, format = "2006-01-02T15:04Z").in_location(timezone)
                 if convertedTime.format("1/2") != now.format("1/2"):
                     gameTime = convertedTime.format("Jan 2")
@@ -347,7 +380,7 @@ def main(config):
             if displayType == "retro":
                 retroTextColor = "#ffe065"
                 retroBorderColor = "#000"
-                retroFont = "CG-pixel-3x5-mono"
+                retroFont = COMPACT_FONT
 
                 renderCategory.extend(
                     [
@@ -364,13 +397,13 @@ def main(config):
                                 ),
                                 render.Column(
                                     children = [
-                                        render.Box(width = 64, height = 12, color = awayColor, child = render.Row(expanded = True, main_align = "start", cross_align = "center", children = [
-                                            render.Box(width = 40, height = 12, child = render.Text(content = get_team_name(awayTeamName), color = retroTextColor, font = retroFont)),
-                                            render.Box(width = 26, height = 12, child = render.Text(content = get_record(awayScore), color = retroTextColor, font = retroFont)),
+                                        render.Box(width = WIDTH, height = COMPACT_ROW_HEIGHT, color = awayColor, child = render.Row(expanded = True, main_align = "start", cross_align = "center", children = [
+                                            render.Box(width = RETRO_TEAM_NAME_WIDTH, height = COMPACT_ROW_HEIGHT, child = render.Text(content = get_team_name(awayTeamName), color = retroTextColor, font = retroFont)),
+                                            render.Box(width = RETRO_RECORD_WIDTH, height = COMPACT_ROW_HEIGHT, child = render.Text(content = get_record(awayScore), color = retroTextColor, font = retroFont)),
                                         ])),
-                                        render.Box(width = 64, height = 12, color = homeColor, child = render.Row(expanded = True, main_align = "start", cross_align = "center", children = [
-                                            render.Box(width = 40, height = 12, child = render.Text(content = get_team_name(homeTeamName), color = retroTextColor, font = retroFont)),
-                                            render.Box(width = 26, height = 12, child = render.Text(content = get_record(homeScore), color = retroTextColor, font = retroFont)),
+                                        render.Box(width = WIDTH, height = COMPACT_ROW_HEIGHT, color = homeColor, child = render.Row(expanded = True, main_align = "start", cross_align = "center", children = [
+                                            render.Box(width = RETRO_TEAM_NAME_WIDTH, height = COMPACT_ROW_HEIGHT, child = render.Text(content = get_team_name(homeTeamName), color = retroTextColor, font = retroFont)),
+                                            render.Box(width = RETRO_RECORD_WIDTH, height = COMPACT_ROW_HEIGHT, child = render.Text(content = get_record(homeScore), color = retroTextColor, font = retroFont)),
                                         ])),
                                     ],
                                 ),
@@ -383,7 +416,7 @@ def main(config):
                 textColor = "#fff"
                 backgroundColor = "#0f3027"
                 borderColor = "#345252"
-                textFont = "tb-8"
+                textFont = HEADER_FONT
 
                 renderCategory.extend(
                     [
@@ -400,22 +433,22 @@ def main(config):
                                 ),
                                 render.Column(
                                     children = [
-                                        render.Box(width = 64, height = 12, color = borderColor, child = render.Row(expanded = True, main_align = "start", cross_align = "center", children = [
-                                            render.Box(width = 1, height = 10, color = borderColor),
-                                            render.Box(width = 31, height = 10, child = render.Box(width = 29, height = 10, color = backgroundColor, child = render.Text(content = away[:4].upper(), color = awayScoreColor, font = textFont))),
-                                            render.Box(width = 31, height = 10, child = render.Box(width = 29, height = 10, color = backgroundColor, child = render.Text(content = get_record(awayScore), color = awayScoreColor, font = scoreFont))),
-                                            render.Box(width = 1, height = 10, color = borderColor),
+                                        render.Box(width = WIDTH, height = COMPACT_ROW_HEIGHT, color = borderColor, child = render.Row(expanded = True, main_align = "start", cross_align = "center", children = [
+                                            render.Box(width = STADIUM_BORDER_WIDTH, height = STADIUM_ROW_HEIGHT, color = borderColor),
+                                            render.Box(width = (WIDTH // 2) - STADIUM_BORDER_WIDTH, height = STADIUM_ROW_HEIGHT, child = render.Box(width = (WIDTH // 2) - STADIUM_INNER_PADDING, height = STADIUM_ROW_HEIGHT, color = backgroundColor, child = render.Text(content = away[:4].upper(), color = awayScoreColor, font = textFont))),
+                                            render.Box(width = (WIDTH // 2) - STADIUM_BORDER_WIDTH, height = STADIUM_ROW_HEIGHT, child = render.Box(width = (WIDTH // 2) - STADIUM_INNER_PADDING, height = STADIUM_ROW_HEIGHT, color = backgroundColor, child = render.Text(content = get_record(awayScore), color = awayScoreColor, font = scoreFont))),
+                                            render.Box(width = STADIUM_BORDER_WIDTH, height = STADIUM_ROW_HEIGHT, color = borderColor),
                                         ])),
-                                        render.Box(width = 64, height = 1, color = borderColor),
-                                        render.Box(width = 64, height = 10, color = borderColor, child = render.Row(expanded = True, main_align = "start", cross_align = "center", children = [
-                                            render.Box(width = 1, height = 10, color = borderColor),
-                                            render.Box(width = 31, height = 10, child = render.Box(width = 29, height = 10, color = backgroundColor, child = render.Text(content = home[:4].upper(), color = homeScoreColor, font = textFont))),
-                                            render.Box(width = 31, height = 10, child = render.Box(width = 29, height = 10, color = backgroundColor, child = render.Text(content = get_record(homeScore), color = homeScoreColor, font = scoreFont))),
-                                            render.Box(width = 1, height = 10, color = borderColor),
+                                        render.Box(width = WIDTH, height = STADIUM_BORDER_WIDTH, color = borderColor),
+                                        render.Box(width = WIDTH, height = STADIUM_ROW_HEIGHT, color = borderColor, child = render.Row(expanded = True, main_align = "start", cross_align = "center", children = [
+                                            render.Box(width = STADIUM_BORDER_WIDTH, height = STADIUM_ROW_HEIGHT, color = borderColor),
+                                            render.Box(width = (WIDTH // 2) - STADIUM_BORDER_WIDTH, height = STADIUM_ROW_HEIGHT, child = render.Box(width = (WIDTH // 2) - STADIUM_INNER_PADDING, height = STADIUM_ROW_HEIGHT, color = backgroundColor, child = render.Text(content = home[:4].upper(), color = homeScoreColor, font = textFont))),
+                                            render.Box(width = (WIDTH // 2) - STADIUM_BORDER_WIDTH, height = STADIUM_ROW_HEIGHT, child = render.Box(width = (WIDTH // 2) - STADIUM_INNER_PADDING, height = STADIUM_ROW_HEIGHT, color = backgroundColor, child = render.Text(content = get_record(homeScore), color = homeScoreColor, font = scoreFont))),
+                                            render.Box(width = STADIUM_BORDER_WIDTH, height = STADIUM_ROW_HEIGHT, color = borderColor),
                                         ])),
                                     ],
                                 ),
-                                render.Box(width = 64, height = 1, color = borderColor),
+                                render.Box(width = WIDTH, height = STADIUM_BORDER_WIDTH, color = borderColor),
                             ],
                         ),
                     ],
@@ -446,24 +479,24 @@ def main(config):
                                     children = [
                                         render.Row(
                                             children = [
-                                                render.Box(width = 32, height = 24, color = awayColor, child = render.Row(expanded = True, main_align = "start", cross_align = "center", children = [
+                                                render.Box(width = HORIZONTAL_PANEL_WIDTH, height = HORIZONTAL_PANEL_HEIGHT, color = awayColor, child = render.Row(expanded = True, main_align = "start", cross_align = "center", children = [
                                                     render.Column(expanded = True, main_align = "start", cross_align = "center", children = [
                                                         render.Stack(children = [
-                                                            render.Box(width = 32, height = 24, child = render.Image(awayLogo, width = 32, height = 32)),
+                                                            render.Box(width = HORIZONTAL_PANEL_WIDTH, height = HORIZONTAL_PANEL_HEIGHT, child = render.Image(awayLogo, width = HORIZONTAL_LOGO_SIZE, height = HORIZONTAL_LOGO_SIZE)),
                                                             render.Column(expanded = True, main_align = "start", cross_align = "center", children = [
-                                                                render.Box(width = 32, height = 16),
-                                                                render.Box(width = 32, height = 8, color = "#000a", child = render.Text(content = awayScore, color = awayScoreColor, font = scoreFont)),
+                                                                render.Box(width = HORIZONTAL_PANEL_WIDTH, height = HORIZONTAL_SCORE_OFFSET),
+                                                                render.Box(width = HORIZONTAL_PANEL_WIDTH, height = HORIZONTAL_SCORE_HEIGHT, color = "#000a", child = render.Text(content = awayScore, color = awayScoreColor, font = scoreFont)),
                                                             ]),
                                                         ]),
                                                     ]),
                                                 ])),
-                                                render.Box(width = 32, height = 24, color = homeColor, child = render.Row(expanded = True, main_align = "start", cross_align = "center", children = [
+                                                render.Box(width = HORIZONTAL_PANEL_WIDTH, height = HORIZONTAL_PANEL_HEIGHT, color = homeColor, child = render.Row(expanded = True, main_align = "start", cross_align = "center", children = [
                                                     render.Column(expanded = True, main_align = "start", cross_align = "center", children = [
                                                         render.Stack(children = [
-                                                            render.Box(width = 32, height = 24, child = render.Image(homeLogo, width = 32, height = 32)),
+                                                            render.Box(width = HORIZONTAL_PANEL_WIDTH, height = HORIZONTAL_PANEL_HEIGHT, child = render.Image(homeLogo, width = HORIZONTAL_LOGO_SIZE, height = HORIZONTAL_LOGO_SIZE)),
                                                             render.Column(expanded = True, main_align = "start", cross_align = "center", children = [
-                                                                render.Box(width = 32, height = 16),
-                                                                render.Box(width = 32, height = 8, color = "#000a", child = render.Text(content = homeScore, color = homeScoreColor, font = scoreFont)),
+                                                                render.Box(width = HORIZONTAL_PANEL_WIDTH, height = HORIZONTAL_SCORE_OFFSET),
+                                                                render.Box(width = HORIZONTAL_PANEL_WIDTH, height = HORIZONTAL_SCORE_HEIGHT, color = "#000a", child = render.Text(content = homeScore, color = homeScoreColor, font = scoreFont)),
                                                             ]),
                                                         ]),
                                                     ]),
@@ -503,13 +536,13 @@ def main(config):
                                     children = [
                                         render.Column(
                                             children = [
-                                                render.Box(width = 64, height = 12, color = awayColor, child = render.Row(expanded = True, main_align = "start", cross_align = "center", children = [
-                                                    render.Image(awayLogo, width = 30, height = 30),
-                                                    render.Box(width = 34, height = 12, child = render.Text(content = awayScore, color = awayScoreColor, font = scoreFont)),
+                                                render.Box(width = WIDTH, height = COMPACT_ROW_HEIGHT, color = awayColor, child = render.Row(expanded = True, main_align = "start", cross_align = "center", children = [
+                                                    render.Image(awayLogo, width = FULL_LOGO_SIZE, height = FULL_LOGO_SIZE),
+                                                    render.Box(width = WIDTH - FULL_LOGO_SIZE, height = COMPACT_ROW_HEIGHT, child = render.Text(content = awayScore, color = awayScoreColor, font = scoreFont)),
                                                 ])),
-                                                render.Box(width = 64, height = 12, color = homeColor, child = render.Row(expanded = True, main_align = "start", cross_align = "center", children = [
-                                                    render.Image(homeLogo, width = 30, height = 30),
-                                                    render.Box(width = 34, height = 12, child = render.Text(content = homeScore, color = homeScoreColor, font = scoreFont)),
+                                                render.Box(width = WIDTH, height = COMPACT_ROW_HEIGHT, color = homeColor, child = render.Row(expanded = True, main_align = "start", cross_align = "center", children = [
+                                                    render.Image(homeLogo, width = FULL_LOGO_SIZE, height = FULL_LOGO_SIZE),
+                                                    render.Box(width = WIDTH - FULL_LOGO_SIZE, height = COMPACT_ROW_HEIGHT, child = render.Text(content = homeScore, color = homeScoreColor, font = scoreFont)),
                                                 ])),
                                             ],
                                         ),
@@ -546,13 +579,13 @@ def main(config):
                                     children = [
                                         render.Column(
                                             children = [
-                                                render.Box(width = 64, height = 12, color = "#222", child = render.Row(
+                                                render.Box(width = WIDTH, height = COMPACT_ROW_HEIGHT, color = "#222", child = render.Row(
                                                     expanded = True,
                                                     main_align = "start",
                                                     cross_align = "center",
                                                     children = get_logo_column(showRanking, away, awayLogo, awayLogoSize, awayRank, awayScoreColor, textFont, awayScore, scoreFont),
                                                 )),
-                                                render.Box(width = 64, height = 12, color = "#222", child = render.Row(
+                                                render.Box(width = WIDTH, height = COMPACT_ROW_HEIGHT, color = "#222", child = render.Row(
                                                     expanded = True,
                                                     main_align = "start",
                                                     cross_align = "center",
@@ -593,13 +626,13 @@ def main(config):
                                     children = [
                                         render.Column(
                                             children = [
-                                                render.Box(width = 64, height = 12, color = awayColor, child = render.Row(
+                                                render.Box(width = WIDTH, height = COMPACT_ROW_HEIGHT, color = awayColor, child = render.Row(
                                                     expanded = True,
                                                     main_align = "start",
                                                     cross_align = "center",
                                                     children = get_logo_column(showRanking, away, awayLogo, awayLogoSize, awayRank, awayScoreColor, textFont, awayScore, scoreFont),
                                                 )),
-                                                render.Box(width = 64, height = 12, color = homeColor, child = render.Row(
+                                                render.Box(width = WIDTH, height = COMPACT_ROW_HEIGHT, color = homeColor, child = render.Row(
                                                     expanded = True,
                                                     main_align = "start",
                                                     cross_align = "center",
@@ -2538,40 +2571,40 @@ def get_logoSize(team):
         logosize = int(usealtsize[team])
     else:
         logosize = int(16)
-    return logosize
+    return logosize * SCALE
 
 def get_date_column(displayTop, now, scoreNumber, rotationSpeed, textColor, borderColor, displayType, gameTime, timeColor):
     if displayTop == "gameinfo":
         dateTimeColumn = [
-            render.Box(width = 64, height = 8, child = render.Stack(children = [
-                render.Box(width = 64, height = 8, color = displayType == "stadium" and borderColor or "#000"),
-                render.Box(width = 64, height = 8, child = render.Row(expanded = True, main_align = "center", cross_align = "center", children = [
-                    render.Text(color = displayType == "retro" and textColor or timeColor, content = gameTime, font = "CG-pixel-3x5-mono"),
+            render.Box(width = WIDTH, height = TOP_ROW_HEIGHT, child = render.Stack(children = [
+                render.Box(width = WIDTH, height = TOP_ROW_HEIGHT, color = displayType == "stadium" and borderColor or "#000"),
+                render.Box(width = WIDTH, height = TOP_ROW_HEIGHT, child = render.Row(expanded = True, main_align = "center", cross_align = "center", children = [
+                    render.Text(color = displayType == "retro" and textColor or timeColor, content = gameTime, font = COMPACT_FONT),
                 ])),
             ])),
         ]
     else:
-        timeBox = 20
-        statusBox = 44
+        timeBox = DEFAULT_TIME_BOX_WIDTH
+        statusBox = WIDTH - timeBox
         if displayTop == "league":
             theTime = LEAGUE_DISPLAY
-            timeBox += LEAGUE_DISPLAY_OFFSET
-            statusBox -= LEAGUE_DISPLAY_OFFSET
+            timeBox += LEAGUE_DISPLAY_OFFSET * SCALE
+            statusBox -= LEAGUE_DISPLAY_OFFSET * SCALE
         else:
             now = now + time.parse_duration("%ds" % int(scoreNumber) * int(rotationSpeed))
             theTime = now.format("3:04")
             if len(str(theTime)) > 4:
-                timeBox += 4
-                statusBox -= 4
+                timeBox += WIDE_TIME_BOX_INCREMENT
+                statusBox -= WIDE_TIME_BOX_INCREMENT
         dateTimeColumn = [
-            render.Box(width = timeBox, height = 8, color = borderColor, child = render.Row(expanded = True, main_align = "center", cross_align = "center", children = [
-                render.Box(width = 1, height = 8),
-                render.Text(color = displayType == "retro" and textColor or timeColor, content = theTime, font = "tb-8"),
+            render.Box(width = timeBox, height = TOP_ROW_HEIGHT, color = borderColor, child = render.Row(expanded = True, main_align = "center", cross_align = "center", children = [
+                render.Box(width = SCALE, height = TOP_ROW_HEIGHT),
+                render.Text(color = displayType == "retro" and textColor or timeColor, content = theTime, font = HEADER_FONT),
             ])),
-            render.Box(width = statusBox, height = 8, child = render.Stack(children = [
-                render.Box(width = statusBox, height = 8, color = displayType == "stadium" and borderColor or "#000"),
-                render.Box(width = statusBox, height = 8, child = render.Row(expanded = True, main_align = "end", cross_align = "center", children = [
-                    render.Text(color = textColor, content = get_shortened_display(gameTime), font = "CG-pixel-3x5-mono"),
+            render.Box(width = statusBox, height = TOP_ROW_HEIGHT, child = render.Stack(children = [
+                render.Box(width = statusBox, height = TOP_ROW_HEIGHT, color = displayType == "stadium" and borderColor or "#000"),
+                render.Box(width = statusBox, height = TOP_ROW_HEIGHT, child = render.Row(expanded = True, main_align = "end", cross_align = "center", children = [
+                    render.Text(color = textColor, content = get_shortened_display(gameTime), font = COMPACT_FONT),
                 ])),
             ])),
         ]
@@ -2585,35 +2618,54 @@ def get_shortened_display(text):
         text = text.replace(s, words[s])
     return text
 
+def fit_logo_size(logo, size, boxWidth, boxHeight):
+    # Logos are allowed to overflow their box by their transparent padding, but
+    # some logos have little or none. Shrink until no opaque pixel is clipped.
+    for s in range(size, 0, -1):
+        img = render.Image(src = logo, width = s, height = s)
+        x = boxWidth // 2 - s // 2
+        y = boxHeight // 2 - s // 2
+        clipped = [
+            (0, 0, -x, s),
+            (boxWidth - x, 0, s, s),
+            (0, 0, s, -y),
+            (0, boxHeight - y, s, s),
+        ]
+        if all([b[0] >= b[2] or b[1] >= b[3] or img.opaque_pixel_percentage(b) == 0 for b in clipped]):
+            return s
+    return size
+
 def get_logo_column(showRanking, team, Logo, LogoSize, Rank, ScoreColor, textFont, Score, scoreFont):
+    if IS_2X:
+        LogoSize = fit_logo_size(Logo, LogoSize, COMPACT_IMAGE_BOX, COMPACT_ROW_HEIGHT)
     if showRanking and Rank > 0 and Rank < 26:
         if Rank < 10:
-            rankSize = 4
+            rankSize = RANK_ONE_DIGIT_WIDTH
         else:
-            rankSize = 8
+            rankSize = RANK_TWO_DIGIT_WIDTH
         gameTimeColumn = [
             render.Stack(children = [
-                render.Box(width = 16, height = 12, child = render.Image(Logo, width = LogoSize, height = LogoSize)),
+                render.Box(width = COMPACT_IMAGE_BOX, height = COMPACT_ROW_HEIGHT, child = render.Image(Logo, width = LogoSize, height = LogoSize)),
                 render.Column(
                     expanded = True,
                     main_align = "end",
                     cross_align = "start",
                     children = [
                         render.Row(children = [
-                            render.Box(width = 1, height = 5, color = "#000b"),
-                            render.Box(width = rankSize, height = 5, color = "#000b", child = render.Text(str(Rank), color = ScoreColor, font = "CG-pixel-3x5-mono")),
+                            render.Box(width = SCALE, height = RANK_BADGE_HEIGHT, color = "#000b"),
+                            render.Box(width = rankSize, height = RANK_BADGE_HEIGHT, color = "#000b", child = render.Text(str(Rank), color = ScoreColor, font = RANK_FONT)),
                         ]),
                     ],
                 ),
             ]),
-            render.Box(width = 24, height = 12, child = render.Text(content = team[:4], color = ScoreColor, font = textFont)),
-            render.Box(width = 24, height = 12, child = render.Text(content = get_record(Score), color = ScoreColor, font = scoreFont)),
+            render.Box(width = COMPACT_TEXT_BOX, height = COMPACT_ROW_HEIGHT, child = render.Text(content = team[:4], color = ScoreColor, font = textFont)),
+            render.Box(width = COMPACT_TEXT_BOX, height = COMPACT_ROW_HEIGHT, child = render.Text(content = get_record(Score), color = ScoreColor, font = scoreFont)),
         ]
     else:
         gameTimeColumn = [
-            render.Box(width = 16, height = 12, child = render.Image(Logo, width = LogoSize, height = LogoSize)),
-            render.Box(width = 24, height = 12, child = render.Text(content = team[:4], color = ScoreColor, font = textFont)),
-            render.Box(width = 24, height = 12, child = render.Text(content = get_record(Score), color = ScoreColor, font = scoreFont)),
+            render.Box(width = COMPACT_IMAGE_BOX, height = COMPACT_ROW_HEIGHT, child = render.Image(Logo, width = LogoSize, height = LogoSize)),
+            render.Box(width = COMPACT_TEXT_BOX, height = COMPACT_ROW_HEIGHT, child = render.Text(content = team[:4], color = ScoreColor, font = textFont)),
+            render.Box(width = COMPACT_TEXT_BOX, height = COMPACT_ROW_HEIGHT, child = render.Text(content = get_record(Score), color = ScoreColor, font = scoreFont)),
         ]
     return gameTimeColumn
 
