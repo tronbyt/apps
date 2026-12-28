@@ -1,0 +1,14 @@
+---
+id: gradesreviews
+name: Grades Reviews
+summary: Star rating and new reviews
+desc: Shows a business's star rating, review count, how many reviews need a reply and the newest review from Grades.com, a review management platform. Needs a read-only Grades.com API key; without one it shows sample data.
+author: Grades.com
+fileName: grades_reviews.star
+packageName: gradesreviews
+recommendedInterval: 10
+category: utilities
+tags:
+  - business
+  - reviews
+  - utility
