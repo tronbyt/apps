@@ -89,7 +89,11 @@ load("images/fm_flag.webp", FM_FLAG = "file")
 load("images/fo_flag.webp", FO_FLAG = "file")
 load("images/fr_flag.webp", FR_FLAG = "file")
 load("images/ga_flag.webp", GA_FLAG = "file")
+load("images/gb_eng_flag.webp", GB_ENG_FLAG = "file")
 load("images/gb_flag.webp", GB_FLAG = "file")
+load("images/gb_nir_flag.webp", GB_NIR_FLAG = "file")
+load("images/gb_sct_flag.webp", GB_SCT_FLAG = "file")
+load("images/gb_wls_flag.webp", GB_WLS_FLAG = "file")
 load("images/gd_flag.webp", GD_FLAG = "file")
 load("images/ge_flag.webp", GE_FLAG = "file")
 load("images/gf_flag.webp", GF_FLAG = "file")
@@ -120,6 +124,7 @@ load("images/im_flag.webp", IM_FLAG = "file")
 load("images/in_flag.webp", IN_FLAG = "file")
 load("images/io_flag.webp", IO_FLAG = "file")
 load("images/iq_flag.webp", IQ_FLAG = "file")
+load("images/iq_kr_flag.webp", IQ_KR_FLAG = "file")
 load("images/ir_flag.webp", IR_FLAG = "file")
 load("images/is_flag.webp", IS_FLAG = "file")
 load("images/it_flag.webp", IT_FLAG = "file")
@@ -549,7 +554,7 @@ COUNTRIES = {
     },
     "gb-eng": {
         "name": "England",
-        "flag": SV_FLAG.readall(),
+        "flag": GB_ENG_FLAG.readall(),
     },
     "gq": {
         "name": "Equatorial Guinea",
@@ -767,6 +772,10 @@ COUNTRIES = {
         "name": "Kosovo",
         "flag": XK_FLAG.readall(),
     },
+    "iq-kr": {
+        "name": "Kurdistan",
+        "flag": IQ_KR_FLAG.readall(),
+    },
     "kw": {
         "name": "Kuwait",
         "flag": KW_FLAG.readall(),
@@ -949,7 +958,7 @@ COUNTRIES = {
     },
     "gb-nir": {
         "name": "Northern Ireland",
-        "flag": MK_FLAG.readall(),
+        "flag": GB_NIR_FLAG.readall(),
     },
     "mp": {
         "name": "Northern Mariana Islands",
@@ -1077,7 +1086,7 @@ COUNTRIES = {
     },
     "gb-sct": {
         "name": "Scotland",
-        "flag": SA_FLAG.readall(),
+        "flag": GB_SCT_FLAG.readall(),
     },
     "sn": {
         "name": "Senegal",
@@ -1273,7 +1282,7 @@ COUNTRIES = {
     },
     "gb-wls": {
         "name": "Wales",
-        "flag": VI_FLAG.readall(),
+        "flag": GB_WLS_FLAG.readall(),
     },
     "wf": {
         "name": "Wallis and Futuna",
