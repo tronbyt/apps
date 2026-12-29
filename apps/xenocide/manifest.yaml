@@ -1,0 +1,15 @@
+---
+id: xenocide
+name: Xenocide
+summary: Classic Apple IIGS Xenocide
+desc: "Animated tribute to the 1989 Apple IIGS classic Xenocide: dripping-slime title intro, Level 1 hovercraft windshield bug splats, and Level 2 underground cave action."
+author: kevin1024
+fileName: xenocide.star
+packageName: xenocide
+recommendedInterval: 5
+category: gaming
+tags:
+  - retro
+  - gaming
+  - animation
+  - apple-iigs
