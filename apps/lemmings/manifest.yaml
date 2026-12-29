@@ -1,0 +1,15 @@
+---
+id: lemmings
+name: Lemmings
+summary: Classic Amiga Lemmings scene
+desc: Lemmings dropping from an opening trapdoor, parachuting with yellow umbrellas, marching past a blocker and digger into a flickering-torch exit gate.
+author: kevin1024
+fileName: lemmings.star
+packageName: lemmings
+recommendedInterval: 5
+category: gaming
+tags:
+  - retro
+  - gaming
+  - animation
+  - amiga
