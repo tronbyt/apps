@@ -1,0 +1,15 @@
+---
+id: zany-hamburger
+name: Zany Hamburger
+summary: Zany Golf bouncing hamburger
+desc: "The iconic bouncing hamburger from Zany Golf Hole #2 (Hamburger Hole) springing open in mid-air over the cup while a golf ball sneaks in for a putt."
+author: kevin1024
+fileName: zany_hamburger.star
+packageName: zanyhamburger
+recommendedInterval: 5
+category: gaming
+tags:
+  - retro
+  - gaming
+  - animation
+  - golf
