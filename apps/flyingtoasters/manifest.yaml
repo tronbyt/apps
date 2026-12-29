@@ -1,0 +1,15 @@
+---
+id: flying-toasters
+name: Flying Toasters
+summary: Classic After Dark toasters
+desc: Winged chrome toasters and golden toast gliding across your display, featuring classic color and 1-bit B&W styles, toast darkness, and optional twinkling stars.
+author: kevin1024
+fileName: flying_toasters.star
+packageName: flyingtoasters
+recommendedInterval: 5
+category: entertainment
+tags:
+  - retro
+  - screensaver
+  - animation
+  - mac
