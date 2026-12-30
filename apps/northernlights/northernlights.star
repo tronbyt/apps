@@ -86,36 +86,55 @@ def fmt_val(v):
         return "--"
     return str(v)
 
-# Parse the alert message to extract the event type and predicted storm level
+def is_geomagnetic_alert(alert):
+    """Northern Lights cares about geomagnetic storm and K-index products only."""
+    return "Geomagnetic" in alert or "K-index" in alert or "K-Index" in alert
+
+def k_index_level(alert):
+    for marker in ["K-index of ", "K-Index of "]:
+        idx = alert.find(marker)
+        if idx == -1:
+            continue
+        rest = alert[idx + len(marker):]
+        digits = ""
+        for i in range(len(rest)):
+            ch = rest[i]
+            if ch >= "0" and ch <= "9":
+                digits += ch
+            else:
+                break
+        if digits:
+            return "K" + digits
+    return None
+
+# Parse one NOAA message into a short marquee line, or "" when it is not a geomagnetic alert.
 def parse_alert_message(alert):
-    # Split the alert message into lines for easier parsing
-    lines = alert.split("\r\n")
+    if not is_geomagnetic_alert(alert):
+        return ""
+
+    lines = alert.replace("\r", "\n").split("\n")
     event_type = None
     predicted_level = None
-    active_warning = False
 
     for line in lines:
         line = line.strip()
+        if not line:
+            continue
 
-        # Determine the event type and set active_warning accordingly
-        if "ALERT" in line:
-            event_type = "ALERT"
-            active_warning = True  # Set active_warning to True for ALERT
-        elif "WARNING" in line:
-            event_type = "WARNING"
-            active_warning = True  # Set active_warning to True for WARNING
-        elif "WATCH" in line:
-            event_type = "WATCH"
-            active_warning = True  # Set active_warning to True for WATCH
-        elif "SUMMARY" in line:
-            event_type = "SUMMARY"
-            # Decide if SUMMARY should set active_warning (currently left as False)
+        # Use the headline, not a later "Active Warning" line.
+        if event_type == None:
+            if line.startswith("EXTENDED WARNING") or line.startswith("WARNING"):
+                event_type = "WARNING"
+            elif line.startswith("WATCH"):
+                event_type = "WATCH"
+            elif line.startswith("ALERT") or line.startswith("CONTINUED ALERT"):
+                event_type = "ALERT"
+            elif "CANCEL" in line:
+                return ""
 
-        # Extract predicted storm level from 'NOAA Scale: ' line
         if line.startswith("NOAA Scale: "):
             predicted_level = line[len("NOAA Scale: "):].strip()
 
-        # For WATCH messages, extract predicted level differently
         if event_type == "WATCH" and "WATCH:" in line:
             idx = line.find("Geomagnetic Storm Category ")
             if idx != -1:
@@ -125,19 +144,31 @@ def parse_alert_message(alert):
                     predicted_level = line[start:end].strip()
                 else:
                     predicted_level = line[start:].strip()
-            else:
-                # In case 'Geomagnetic Storm Category' is not found
-                predicted_level = line.replace("WATCH:", "").strip()
 
-    # Format the output based on whether there's an active warning
-    if active_warning:
-        event = event_type if event_type else "N/A"
-        level = predicted_level if predicted_level else "None"
-        summary = event + ": " + level + " active"
-    else:
-        summary = ""  # Return empty string if no active warning
+    if event_type == None:
+        return ""
 
-    return summary
+    if predicted_level == None or predicted_level == "" or predicted_level == "None":
+        predicted_level = k_index_level(alert)
+
+    if predicted_level == None or predicted_level == "" or predicted_level == "None":
+        return event_type
+
+    return event_type + ": " + predicted_level
+
+def latest_geomagnetic_alert(alert_data):
+    """Newest geomagnetic ALERT, WARNING, or WATCH. Empty string means hide the marquee."""
+    if alert_data == None or type(alert_data) != "list":
+        return ""
+    for entry in alert_data:
+        if type(entry) != "dict":
+            continue
+        msg = entry.get("message", "")
+        if msg and type(msg) == "string":
+            summary = parse_alert_message(msg)
+            if summary:
+                return summary
+    return ""
 
 # Main function to fetch data and render the UI
 def is_square():
@@ -165,17 +196,11 @@ def main():
     if bz != None:
         print("Bz: ", bz)
 
-    alert_text = ""
-    alert_data = fetch_json(alerts_url)
-    if alert_data and type(alert_data) == "list" and len(alert_data) > 0:
-        latest_alert_entry = alert_data[0]
-        if type(latest_alert_entry) == "dict":
-            msg = latest_alert_entry.get("message", "")
-            if msg and type(msg) == "string":
-                alert_text = parse_alert_message(msg)
-                print("Alert value: ", alert_text)
+    alert_text = latest_geomagnetic_alert(fetch_json(alerts_url))
+    if alert_text:
+        print("Alert value: ", alert_text)
 
-    # Marquee only when NOAA reports an in-progress ALERT / WARNING / WATCH (see parse_alert_message).
+    # Marquee only for a geomagnetic ALERT / WARNING / WATCH. No scroller when there is none.
     column_children = [
         # First Row with just the logo
         render.Row(
