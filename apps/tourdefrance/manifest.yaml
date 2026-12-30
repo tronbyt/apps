@@ -1,0 +1,13 @@
+---
+id: tour-de-france
+name: Tour De France
+summary: Tour de France race tracker
+desc: Live gaps, stage profiles, results, GC and jersey leaders for the Tour de France, with a countdown in the off-season.
+author: Harv3yUpdyk3
+fileName: tour_de_france.star
+packageName: tourdefrance
+recommendedInterval: 5
+category: sports
+tags:
+  - cycling
+  - leaderboards
