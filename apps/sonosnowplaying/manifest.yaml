@@ -2,11 +2,11 @@
 id: sonos-now-playing
 name: Sonos Now Playing
 summary: What's playing on a Sonos
-desc: Shows the track playing on a Sonos speaker with title, artist, album, art, and play state, polled directly over your LAN. No cloud account, no OAuth, no API key. It talks UPnP to the speaker itself, so it needs a tronbyt-style server on the same network as the speaker. Enter the speaker's IP address to set it up; until then it shows a demo card.
+desc: Shows the track playing on Sonos with title, artist, album, art, room, play state and progress, polled directly over your LAN. No cloud account, no OAuth, no API key. Enter the IP address of any one speaker and the app lists the other rooms, so you can pick one or follow whichever is playing. It needs a tronbyt-style server on the same network as the speakers; until an address is set it shows a demo card.
 author: nsluke
 fileName: sonos_now_playing.star
 packageName: sonosnowplaying
-recommendedInterval: 1
+recommendedInterval: 0
 supports64x64: true
 supports2x: true
 category: entertainment
@@ -16,4 +16,4 @@ tags:
   - now-playing
   - smart-home
 published: '2026-09-02T23:17:51Z'
-updated: '2026-12-23T06:41:56Z'
+updated: '2026-12-30T19:29:25Z'
