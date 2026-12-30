@@ -229,9 +229,13 @@ def parse_alert_message(alert):
         predicted_level = k_index_level(alert)
 
     if predicted_level == None or predicted_level == "" or predicted_level == "None":
-        return event_type
+        return event_type + ": Geomagnetic activity"
 
-    return event_type + ": " + predicted_level
+    # A Marquee only scrolls text wider than the panel, so spell the notice out.
+    # Keep it under about 47 characters to finish within the 15-second limit.
+    if predicted_level in ["K1", "K2", "K3", "K4"]:
+        return event_type + ": " + predicted_level + " geomagnetic activity"
+    return event_type + ": " + predicted_level + " geomagnetic storm"
 
 def latest_geomagnetic_alert(alert_data, now, storms_only = False):
     """Newest geomagnetic notice still in effect. Empty string means there is none."""
