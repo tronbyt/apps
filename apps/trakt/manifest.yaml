@@ -14,3 +14,5 @@ tags:
   - utility
 published: '2024-02-08T19:01:42Z'
 updated: '2025-12-23T13:24:18Z'
+broken: true
+brokenReason: Requires Tidbyt backend for Trakt sign-in (credentials use secret.decrypt).
