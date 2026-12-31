@@ -1,0 +1,18 @@
+---
+id: tronbyt-firmware-updates
+name: Tronbyt Firmware Updates
+summary: Device firmware updates
+desc: Shows when new firmware is available for your Tronbyt device, comparing the version it's running with the newest firmware your Tronbyt server has. By default it only appears when there's an update.
+author: saltedlolly
+fileName: tronbyt_firmware_updates.star
+packageName: tronbyt-firmware-updates
+recommendedInterval: 5
+supports2x: true
+supports64x64: true
+minPixletVersion: v0.56.0
+category: utilities
+tags:
+  - tech
+  - utility
+  - self-hosted
+  - tronbyt
