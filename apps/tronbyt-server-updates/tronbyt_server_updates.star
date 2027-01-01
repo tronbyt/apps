@@ -6,8 +6,6 @@ Author: saltedlolly
 """
 
 load("cache.star", "cache")
-load("encoding/json.star", "json")
-load("hash.star", "hash")
 load("http.star", "http")
 load("images/ok.png", OK_ICON = "file")
 load("images/ok@2x.png", OK_ICON_2X = "file")
@@ -16,18 +14,13 @@ load("images/tronbyt@2x.png", TRONBYT_LOGO_2X = "file")
 load("re.star", "re")
 load("render.star", "canvas", "render")
 load("schema.star", "schema")
-load("time.star", "time")
+load("server.star", "server")
 
-# Apps run inside the Tronbyt server, which listens on port 8000 unless it's been changed
-DEFAULT_SERVER_URL = "http://localhost:8000"
 RELEASES_URL = "https://api.github.com/repos/tronbyt/server/releases/latest"
 
-# How often to check GitHub for a new release, and the server's own version. The server's version only changes
-# when it's updated, so it's rechecked often only while it's behind the latest release, so the update message goes
-# soon after the server is updated.
+# How often to check GitHub for a new release. The server's own version comes straight from the server, so the
+# update message goes as soon as the server is updated.
 RELEASE_TTL = 6 * 60 * 60
-SERVER_TTL = 6 * 60 * 60
-SERVER_TTL_WHILE_BEHIND = 5 * 60
 
 AMBER = "#ffaa00"
 GREEN = "#3cdc5a"
@@ -36,35 +29,12 @@ WHITE = "#ffffff"
 MUTED = "#999999"
 
 def version_numbers(version):
-    """[2, 4, 0] for "v2.4.0" or "2.4.0-rc1", or None if it isn't a version."""
-    found = re.match(r"^v?(\d+)\.(\d+)\.(\d+)", version)
+    """[2, 4, 0] for "v2.4.0" or "2.4.0-rc1", or None if it isn't a version (e.g. "dev-984fb97" on a development
+    build, or None)."""
+    found = re.match(r"^v?(\d+)\.(\d+)\.(\d+)", version or "")
     if not found:
         return None
     return [int(n) for n in found[0][1:4]]
-
-def server_version(base, latest):
-    """The version the server shows at the bottom of its pages, e.g. "Server v2.4.0", from its login page, which
-    doesn't need a login. Later, the server may be able to give apps its version directly."""
-    key = "tronbyt-server-version-%s" % hash.sha256(base)
-    saved = cache.get(key)
-    if saved:
-        saved = json.decode(saved)
-        behind = latest and version_numbers(saved["version"]) and version_numbers(latest) > version_numbers(saved["version"])
-        if not behind or time.now().unix - saved["checked"] < SERVER_TTL_WHILE_BEHIND:
-            return saved["version"], None
-
-    resp = http.get(base + "/auth/login")
-    if resp.status_code != 200:
-        return None, "Tronbyt server error %d" % resp.status_code
-
-    # The footer reads e.g. "Server v2.4.0 (<a ...>eb1a5ae</a>)". "Server" can be translated, so look for a
-    # version on its own line just before the commit link or the end of the footer.
-    found = re.match(r"(?m)^\S*\s*(v\d+\.\d+\.\d+[^\s<(]*)\s*(\(<a|</div>)", resp.body())
-    if not found:
-        return None, "Can't find the server's version"
-    version = found[0][1]
-    cache.set(key, json.encode({"version": version, "checked": time.now().unix}), ttl_seconds = SERVER_TTL)
-    return version, None
 
 def latest_release():
     """The latest Tronbyt Server release on GitHub, e.g. "v2.5.0". The last one found is remembered, so a GitHub
@@ -77,30 +47,24 @@ def latest_release():
             return tag
     return cache.get("tronbyt-server-latest")
 
-def check(base):
-    """The server's version and the latest release.
+def check_github():
+    """The latest release, or an error.
 
-    A request to a server that can't be reached stops the app with an error, which Starlark can't catch, so the
-    display would just skip it. To show that instead, a note is left in the cache before contacting the server and
-    cleared afterwards. If a run finds the note still there, the last attempt failed: it says so, and leaves the next
-    run to try again.
+    A request to GitHub that can't connect stops the app with an error, which Starlark can't catch, so the display
+    would just skip it. To show that instead, a note is left in the cache before contacting GitHub and cleared
+    afterwards. If a run finds the note still there, the last attempt failed: it says so, and leaves the next run to
+    try again.
     """
-    attempt = "tronbyt-server-attempt-%s" % hash.sha256(base)
+    attempt = "tronbyt-server-github-attempt"
     if cache.get(attempt) == "started":
         cache.set(attempt, "", ttl_seconds = 60)
-        return None, None, "Can't connect to your Tronbyt server or GitHub"
+        return None, "Can't connect to GitHub"
     cache.set(attempt, "started", ttl_seconds = 24 * 60 * 60)
     latest = latest_release()
-    current, error = server_version(base, latest)
     cache.set(attempt, "", ttl_seconds = 60)
-
-    if error:
-        return None, None, error
-    if not version_numbers(current):
-        return None, None, "Can't read the server's version"
     if not latest:
-        return None, None, "Can't check GitHub for new versions"
-    return current, latest, None
+        return None, "Can't check GitHub for new versions"
+    return latest, None
 
 def logo(scale):
     return render.Image(src = (TRONBYT_LOGO_2X if scale == 2 else TRONBYT_LOGO).readall())
@@ -156,24 +120,28 @@ def main(config):
         "small": "tb-8" if scale == 2 else "tom-thumb",
     }
 
-    # Tronbyt Server shows a text setting's default but only saves it if it's edited, so the address is often empty.
-    # On a Tronbyt server (which always passes the display's time zone as "$tz") that means the usual address. Without
-    # one, e.g. in `pixlet check` or a preview, show an example.
-    base = config.str("server_url", "").strip().rstrip("/")
-    if not base and config.get("$tz"):
-        base = DEFAULT_SERVER_URL
-    if not base:
+    only_when_update = config.bool("only_when_update", True)
+    current = server.version()
+
+    # Without a server (e.g. in `pixlet render` or a preview), show an example. A Tronbyt server always passes the
+    # display's time zone as "$tz".
+    if current == None and not config.get("$tz"):
         current, latest, error = "v2.4.0", "v2.5.0", None
+    elif current == None:
+        latest, error = None, "Can't read the server's version"
+    elif not version_numbers(current):
+        # A development build, e.g. "dev-984fb97", which can't be compared with a release.
+        if only_when_update:
+            return []
+        latest, error = None, "Development build"
     else:
-        if not (base.startswith("http://") or base.startswith("https://")):
-            base = "http://" + base
-        current, latest, error = check(base)
+        latest, error = check_github()
 
     if error:
         child = render_message(error, width, scale, fonts)
     elif version_numbers(latest) > version_numbers(current):
         child = render_update(current, latest, width, scale, fonts)
-    elif config.bool("only_when_update", True):
+    elif only_when_update:
         return []
     else:
         child = render_up_to_date(current, width, scale, fonts)
@@ -190,13 +158,6 @@ def get_schema():
                 desc = "Turn off to also show when your server is up to date, so you can see it's working",
                 icon = "eyeSlash",
                 default = True,
-            ),
-            schema.Text(
-                id = "server_url",
-                name = "Server address",
-                desc = "Where the app can reach your Tronbyt server. The default works unless your server uses a different port.",
-                icon = "server",
-                default = DEFAULT_SERVER_URL,
             ),
         ],
     )

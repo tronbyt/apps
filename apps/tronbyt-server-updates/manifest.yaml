@@ -9,6 +9,7 @@ packageName: tronbyt-server-updates
 recommendedInterval: 5
 supports2x: true
 supports64x64: true
+minPixletVersion: v0.56.0
 category: utilities
 tags:
   - tech
@@ -16,4 +17,4 @@ tags:
   - self-hosted
   - tronbyt
 published: '2026-10-15T16:14:23Z'
-updated: '2026-10-15T17:40:19Z'
+updated: '2027-01-01T00:13:29Z'
