@@ -60,7 +60,7 @@ EASE_IN_OUT = "ease_in_out"
 DISPLAY_VALUES = {
     "cup": ["cup", "#333333", "#fff", "NASCAR Cup"],
     "xfinity": ["xfinity", "#00843D", "#fff", "O'Reilly Series"],
-    "trucks": ["trucks", "#990000", "#fff", "FedEx Freight"],
+    "trucks": ["trucks", "#4D148C", "#fff", "FedEx Freight"],
     "mfg": "MFG Pts / Wins",
     "own": "Ownr Pts / Wins",
     "drv": "Drvr Pts / Wins",
