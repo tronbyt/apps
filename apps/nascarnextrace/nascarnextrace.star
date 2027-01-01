@@ -1,7 +1,7 @@
 """
 Applet: NASCAR Next Race
 Summary: Next NASCAR race or current standings
-Description: Shows NASCAR next race, standings, playoffs for Cup, Xfinity and Trucks - original version based heavily on F1 next race from AMillionAir
+Description: Shows NASCAR next race, standings, playoffs for Cup, O'Reilly and Trucks - original version based heavily on F1 next race from AMillionAir
 Author: jvivona
 """
 
@@ -13,6 +13,7 @@ Author: jvivona
 # 20231106 - jvivona - move data sources to gihub to take backpressure off datacenter
 # 20231107 - jvivona - cleanup for loop range
 # 20240918 - jvivona - add highlight for folks clinched into playoff rounds
+# 20270101 - jvivona - O'Reilly series header green, truck series renamed to FedEx Freight
 
 load("animation.star", "animation")
 load("encoding/json.star", "json")
@@ -58,8 +59,8 @@ EASE_IN_OUT = "ease_in_out"
 
 DISPLAY_VALUES = {
     "cup": ["cup", "#333333", "#fff", "NASCAR Cup"],
-    "xfinity": ["xfinity", "#4427ad", "#fff", "O'Reilly Series"],
-    "trucks": ["trucks", "#990000", "#fff", "Craftsman Trucks"],
+    "xfinity": ["xfinity", "#00843D", "#fff", "O'Reilly Series"],
+    "trucks": ["trucks", "#4D148C", "#fff", "FedEx Freight"],
     "mfg": "MFG Pts / Wins",
     "own": "Ownr Pts / Wins",
     "drv": "Drvr Pts / Wins",
@@ -337,7 +338,7 @@ def get_schema():
                         value = "xfinity",
                     ),
                     schema.Option(
-                        display = "NASCAR Craftsman Truck Series",
+                        display = "NASCAR FedEx Freight Truck Series",
                         value = "trucks",
                     ),
                 ],
