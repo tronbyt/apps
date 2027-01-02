@@ -319,6 +319,12 @@ def main(config):
     timezone = time.tz()
     print("Using timezone " + timezone)
 
+    if timezone == "Local":
+        print("WARNING: The runtime timezone is 'Local'. In testing, this caused Duolingo to return empty XP summaries despite recent activity.")
+        print("For self-hosted Tronbyt servers, configure the server container's TZ environment variable with your own timezone name, then recreate the container.")
+        print("Example: TZ=America/New_York — replace this with the timezone appropriate for your server.")
+        print("This is a Tronbyt server setting, not a setting in the Duolingo mobile app or website. See the README for Raspberry Pi / Docker Compose instructions.")
+
     # DEBUG
     # print("DEBUG WARNING: Duolingo Username is set to saltedlolly manually.")
     # duolingo_username = "saltedlolly"
