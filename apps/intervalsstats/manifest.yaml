@@ -1,0 +1,15 @@
+---
+id: intervals-stats
+name: Intervals Stats
+summary: Intervals.icu activity totals
+desc: Shows year-to-date or all-time distance, moving time and activity count from Intervals.icu for cycling, running, walking or swimming.
+author: Jaime Fordham (github.com/jaimefordham)
+fileName: intervalsstats.star
+packageName: intervalsstats
+supports2x: true
+category: sports
+tags:
+  - fitness
+  - cycling
+  - running
+  - stats

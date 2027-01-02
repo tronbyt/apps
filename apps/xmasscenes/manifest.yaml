@@ -1,0 +1,15 @@
+---
+id: xmasscenes
+name: Xmas Scenes
+summary: Daily Christmas countdown
+desc: Counts down the days to Christmas with a different animated pixel-art scene for every day from 45 days out, then a Merry Christmas card on Dec 25. Hidden outside the season you choose.
+author: explorer9957
+fileName: xmasscenes.star
+packageName: xmasscenes
+recommendedInterval: 60
+category: lifestyle
+tags:
+  - holiday
+  - christmas
+  - countdown
+  - animation

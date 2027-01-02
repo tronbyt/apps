@@ -1,0 +1,16 @@
+---
+id: pinball-pictures
+name: Pinball Pictures
+summary: Pixelated pinball backglasses
+desc: Shows a random pinball backglass from the Open Pinball Database, boiled down to a hyper-pixelated version and panned from top to bottom.
+author: coreyhulse
+fileName: pinball_pictures.star
+packageName: pinballpictures
+recommendedInterval: 15
+category: art
+supports2x: true
+supports64x64: true
+tags:
+  - pinball
+  - retro
+  - pixel-art

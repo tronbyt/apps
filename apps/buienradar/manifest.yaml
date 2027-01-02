@@ -1,0 +1,16 @@
+---
+id: buienradar
+name: Buienradar
+summary: Buienradar (BE/NL)
+desc: Shows the rain radar of Belgium or The Netherlands.
+author: PMK (@pmk)
+fileName: buienradar.star
+packageName: buienradar
+recommendedInterval: 5
+supports64x64: true
+category: utilities
+tags:
+  - weather
+  - local
+published: '2023-09-15T18:52:20Z'
+updated: '2027-01-02T21:00:23Z'

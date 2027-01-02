@@ -1,0 +1,17 @@
+---
+id: codex-usage
+name: Codex Usage
+summary: Track Codex usage limits
+desc: Shows five-hour and weekly Codex usage, remaining quota and reset countdowns. Requires a Codex access token on a trusted Tronbyt server.
+author: Haowen Chen
+fileName: codex_usage.star
+packageName: codexusage
+recommendedInterval: 5
+supports2x: true
+supports64x64: true
+category: technology
+tags:
+  - codex
+  - openai
+  - usage
+  - monitoring

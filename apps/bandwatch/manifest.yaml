@@ -1,0 +1,19 @@
+---
+id: bandwatch
+name: BandWatch
+summary: HF bands and space weather
+desc: Display HF amateur radio band conditions from N0NBH, or current space weather from NOAA SWPC. Choose a page in the settings, and install the app twice to see both (v0.1).
+author: Brian McLaughlin (SpinStabilized)
+fileName: bandwatch.star
+packageName: bandwatch
+recommendedInterval: 15
+category: science
+tags:
+  - amateur-radio
+  - ham-radio
+  - science
+  - space
+  - weather
+  - real-time
+published: '2026-11-29T20:01:50Z'
+updated: '2026-11-29T20:18:05Z'

@@ -1,0 +1,17 @@
+---
+id: military-news
+name: Military News
+summary: Display Military News
+desc: Displays Military News from Military.com.
+author: Robert Ison
+recommendedInterval: 10
+fileName: military_news.star
+packageName: militarynews
+supports2x: true
+supports64x64: true
+category: news
+tags:
+  - tech
+  - news
+published: '2024-08-20T15:31:26Z'
+updated: '2026-12-22T00:39:12Z'

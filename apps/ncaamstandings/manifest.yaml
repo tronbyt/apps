@@ -1,0 +1,17 @@
+---
+id: ncaam-standings
+name: NCAAM Standings
+summary: NCAAM basketball standings
+desc: View NCAAM standings by conference.
+author: LunchBox8484
+fileName: ncaam_standings.star
+packageName: ncaamstandings
+recommendedInterval: 5
+supports2x: true
+category: sports
+tags:
+  - news
+  - nba
+  - basketball
+published: '2023-01-23T18:45:02Z'
+updated: '2026-12-23T03:40:49Z'
